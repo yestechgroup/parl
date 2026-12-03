@@ -1,0 +1,30 @@
+== dataset tenant-rbac-10t-100u-1000r: 100 users, 0 teams, 1000 resources, 109 grants, 0 denies
+   native         loaded in 0.1s, database 8.3 MB
+   native         checks c=1        1063 ops/s  p50     862µs  p99     1891µs  wrong 0 errors 0
+   native         checks c=4        2061 ops/s  p50    1336µs  p99    22607µs  wrong 0 errors 0
+   native         checks c=16       2070 ops/s  p50    4327µs  p99    49727µs  wrong 0 errors 0
+   native         rls    c=1       476.1 req/s  p50    1957µs  p99     3895µs  wrong 0 errors 0
+   native         rls    c=16     1418.0 req/s  p50    8399µs  p99    43647µs  wrong 0 errors 0
+   native         mutation.grant         p50     413µs  p99      860µs  errors 0
+   native         mutation.revoke        p50     404µs  p99      908µs  errors 0
+   pgperm-rbac    loaded in 0.1s, database 9.8 MB
+   pgperm-rbac    checks c=1        6007 ops/s  p50     151µs  p99      390µs  wrong 0 errors 0
+   pgperm-rbac    checks c=4       14890 ops/s  p50     240µs  p99      683µs  wrong 0 errors 0
+   pgperm-rbac    checks c=16      24970 ops/s  p50     534µs  p99     2413µs  wrong 0 errors 0
+   pgperm-rbac    rls    c=1      1272.4 req/s  p50     717µs  p99     1524µs  wrong 0 errors 0
+   pgperm-rbac    rls    c=16     5469.9 req/s  p50    2649µs  p99     8099µs  wrong 0 errors 0
+   pgperm-rbac    mutation.grant         p50     600µs  p99     1643µs  errors 0
+   pgperm-rbac    mutation.revoke        p50     538µs  p99     1450µs  errors 0
+   pgperm-fga     loaded in 0.2s, database 10.3 MB
+   pgperm-fga     checks c=1         630 ops/s  p50    1509µs  p99     3063µs  wrong 0 errors 0
+   pgperm-fga     checks c=4        1540 ops/s  p50    1778µs  p99    26783µs  wrong 0 errors 0
+   pgperm-fga     checks c=16       1515 ops/s  p50    5643µs  p99    55871µs  wrong 0 errors 0
+   pgperm-fga     rls    c=1        51.8 req/s  p50   20447µs  p99    27087µs  wrong 0 errors 0
+   pgperm-fga     rls    c=16      115.9 req/s  p50  118079µs  p99   305663µs  wrong 0 errors 0
+   pgperm-fga     mutation.grant         p50    1007µs  p99     4059µs  errors 0
+   pgperm-fga     mutation.revoke        p50    1133µs  p99     3197µs  errors 0
+   pgperm-cedar   loaded in 0.3s, database 10.3 MB
+   pgperm-cedar   checks c=1         808 ops/s  p50    1175µs  p99     2595µs  wrong 0 errors 0
+   pgperm-cedar   checks c=4        2026 ops/s  p50    1444µs  p99    20575µs  wrong 0 errors 0
+   pgperm-cedar   checks c=16       2298 ops/s  p50    3967µs  p99    47775µs  wrong 0 errors 0
+   pgperm-cedar   rls    c=1       497.5 req/s  p50    1974µs  p99     3313µs  wrong 0 errors 0
