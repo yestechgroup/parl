@@ -1,0 +1,49 @@
+# PostgreSQL Authorization Research Lab
+#
+#   docker compose up -d postgres          # the benchmark database (PostgreSQL 17, pinned digest)
+#   docker compose --profile runner run --rm lab all   # run the lab inside a container instead of on the host
+#
+# Every adapter gets its own database on this one instance (lab_native, lab_pgperm_fga, ...), so
+# schemas, indexes and planner statistics never mix. See docs/methodology.md for why one instance
+# is good enough for the first iteration and when to split it.
+name: postgres-permissions-lab
+
+services:
+  postgres:
+    # postgres:17-bookworm, pinned by digest. Update both together and record the change in docs/methodology.md.
+    image: postgres:17-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    ports:
+      - "${LAB_PG_PORT:-5432}:5432"
+    volumes:
+      - ./docker/postgres/postgresql.conf:/etc/postgresql/postgresql.conf:ro
+      - postgres_data:/var/lib/postgresql/data
+    command: ["postgres", "-c", "config_file=/etc/postgresql/postgresql.conf"]
+    shm_size: 1g
+    cpus: ${LAB_PG_CPUS:-2}
+    mem_limit: ${LAB_PG_MEM:-4g}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  lab:
+    profiles: ["runner"]
+    build:
+      context: .
+      dockerfile: docker/runner.Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      LAB_DATABASE_URL: postgres://postgres:postgres@postgres:5432/postgres
+    volumes:
+      - ./results:/lab/results
+      - ./upstream:/lab/upstream:ro
+
+volumes:
+  postgres_data:

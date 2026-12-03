@@ -1,0 +1,41 @@
+{
+  "assessed_by": "the lab's first iteration (Claude Code), from the upstream repositories at the pinned commits; revise as the team gains experience",
+  "adapters": {
+    "native": {
+      "developer_experience": 5,
+      "maintainability": 4,
+      "operations": 9,
+      "rationale": "Plain SQL everyone can read, but every model feature (inheritance, denies, ABAC rules, listing) is code the team writes, tests and secures itself. No dependency to operate."
+    },
+    "pgperm-rbac": {
+      "developer_experience": 8,
+      "maintainability": 8,
+      "operations": 8,
+      "rationale": "Small, well-documented API with a JavaScript client and clear client/admin privilege split. Versioned SQL with upgrade scripts and a large test suite. One pure-SQL file (~10k lines for all three models) to install."
+    },
+    "pgperm-fga": {
+      "developer_experience": 6,
+      "maintainability": 8,
+      "operations": 7,
+      "rationale": "Full OpenFGA semantics and test-suite compatibility, but models are written as OpenFGA JSON through SQL, object ids must avoid ':', '#' and whitespace (the lab had to encode ids), and resolution stops at 25 levels."
+    },
+    "pgperm-cedar": {
+      "developer_experience": 7,
+      "maintainability": 8,
+      "operations": 7,
+      "rationale": "Readable Cedar policies and templates, entity attributes for ABAC, decisions that name the determining policies. Same packaging and test discipline as the rest of pg_permissions; policy and entity management is a new skill for most teams."
+    },
+    "pgho": {
+      "developer_experience": 6,
+      "maintainability": 5,
+      "operations": 8,
+      "rationale": "Small and easy to understand, but role meaning, role-to-action expansion and revocation bookkeeping are left to the application; signed-out reads raise an error instead of returning no rows. Version 0.0.18, one SQL file, no tests or licence file in the repository."
+    },
+    "basejump": {
+      "developer_experience": 8,
+      "maintainability": 6,
+      "operations": 6,
+      "rationale": "The most complete SaaS starting point (accounts, invitations, billing hooks, pgTAP tests). Authorization itself is account membership with one role; anything finer is application code. Tightly coupled to Supabase (auth schema, extensions schema, edge functions)."
+    }
+  }
+}

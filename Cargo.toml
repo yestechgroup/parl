@@ -1,0 +1,47 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/lab-core",
+    "crates/lab-postgres",
+    "crates/adapter-native",
+    "crates/adapter-pg-permissions",
+    "crates/adapter-pgho-permissions",
+    "crates/adapter-basejump",
+    "crates/scenario-suite",
+    "crates/report-generator",
+    "crates/benchmark-runner",
+]
+
+[workspace.package]
+edition = "2024"
+version = "0.1.0"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[workspace.dependencies]
+anyhow = "1"
+async-trait = "0.1"
+clap = { version = "4", features = ["derive", "env"] }
+hdrhistogram = "7"
+proptest = "1"
+rand = "0.9"
+rand_chacha = "0.9"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "postgres", "json", "uuid", "macros"] }
+thiserror = "2"
+tokio = { version = "1", features = ["full"] }
+uuid = { version = "1", features = ["v5", "serde"] }
+chrono = { version = "0.4", default-features = false, features = ["clock", "serde"] }
+
+lab-core = { path = "crates/lab-core" }
+lab-postgres = { path = "crates/lab-postgres" }
+adapter-native = { path = "crates/adapter-native" }
+adapter-pg-permissions = { path = "crates/adapter-pg-permissions" }
+adapter-pgho-permissions = { path = "crates/adapter-pgho-permissions" }
+adapter-basejump = { path = "crates/adapter-basejump" }
+scenario-suite = { path = "crates/scenario-suite" }
+report-generator = { path = "crates/report-generator" }
+
+[profile.release]
+debug = 1

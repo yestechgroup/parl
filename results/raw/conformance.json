@@ -1,0 +1,2618 @@
+{
+  "metadata": {
+    "started_at": "2026-12-03T23:25:17.396814348+00:00",
+    "lab_git_commit": null,
+    "postgres_version": "PostgreSQL 17.12 (Debian 17.12-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit",
+    "settings": {
+      "effective_cache_size": "2GB",
+      "fsync": "off",
+      "full_page_writes": "off",
+      "jit": "off",
+      "max_connections": "200",
+      "random_page_cost": "1.1",
+      "server_version": "17.12 (Debian 17.12-1.pgdg12+1)",
+      "shared_buffers": "1GB",
+      "shared_preload_libraries": "pg_stat_statements",
+      "synchronous_commit": "off",
+      "track_io_timing": "on",
+      "work_mem": "16MB"
+    },
+    "upstream": {
+      "basejump-accounts": "usebasejump/basejump@7a1f95ccef74 (supabase/migrations/20240414161947_basejump-accounts.sql)",
+      "basejump-billing": "usebasejump/basejump@7a1f95ccef74 (supabase/migrations/20240414162131_basejump-billing.sql)",
+      "basejump-invitations": "usebasejump/basejump@7a1f95ccef74 (supabase/migrations/20240414162100_basejump-invitations.sql)",
+      "basejump-setup": "usebasejump/basejump@7a1f95ccef74 (supabase/migrations/20240414161707_basejump-setup.sql)",
+      "pg_permissions": "kiwicopple/pg-extensions@7d7a14db1992 (pg_permissions/pg_permissions--0.1.0.sql)",
+      "pgho_permissions": "asghonim/pgho_permissions@077ab341aade (pgho_permissions--0.0.18.sql)"
+    },
+    "host_cpus": 4,
+    "notes": []
+  },
+  "conformance": [
+    {
+      "adapter": {
+        "id": "native",
+        "implementation": "Native SQL (control)",
+        "model": "Tables + recursive CTE, deny-overrides",
+        "upstream": "this repository (migrations/native/schema.sql)",
+        "capabilities": [
+          {
+            "capability": "rbac",
+            "support": "native",
+            "note": "role_actions table"
+          },
+          {
+            "capability": "tenant_scoped_roles",
+            "support": "native",
+            "note": "grant target 'tenant'"
+          },
+          {
+            "capability": "multiple_roles_per_scope",
+            "support": "native",
+            "note": ""
+          },
+          {
+            "capability": "role_inheritance",
+            "support": "emulated",
+            "note": "inheritance expanded into role_actions at load"
+          },
+          {
+            "capability": "teams",
+            "support": "native",
+            "note": "team_members"
+          },
+          {
+            "capability": "nested_teams",
+            "support": "native",
+            "note": "teams.parent, recursive CTE"
+          },
+          {
+            "capability": "multi_team_membership",
+            "support": "native",
+            "note": ""
+          },
+          {
+            "capability": "resource_grants",
+            "support": "native",
+            "note": ""
+          },
+          {
+            "capability": "resource_hierarchy",
+            "support": "native",
+            "note": "resources.parent, recursive CTE"
+          },
+          {
+            "capability": "reparenting",
+            "support": "native",
+            "note": "update resources.parent; nothing to maintain"
+          },
+          {
+            "capability": "explicit_deny",
+            "support": "native",
+            "note": "denies table"
+          },
+          {
+            "capability": "deny_overrides",
+            "support": "native",
+            "note": ""
+          },
+          {
+            "capability": "abac",
+            "support": "emulated",
+            "note": "one hand-written rule; every new rule is new SQL"
+          },
+          {
+            "capability": "list_accessible",
+            "support": "native",
+            "note": "accessible(): set-based recursive CTE, hand-written"
+          },
+          {
+            "capability": "rls_enforcement",
+            "support": "native",
+            "note": "id in (select lab_native.visible(..)) in a policy"
+          }
+        ]
+      },
+      "scenarios": [
+        {
+          "scenario": "rbac.basic",
+          "category": "rbac",
+          "title": "Roles grant actions in a tenant",
+          "status": "passed"
+        },
+        {
+          "scenario": "rbac.inheritance",
+          "category": "rbac",
+          "title": "Inherited role actions",
+          "status": "passed"
+        },
+        {
+          "scenario": "rbac.grant-and-revoke",
+          "category": "rbac",
+          "title": "Grants and revocations take effect immediately",
+          "status": "passed"
+        },
+        {
+          "scenario": "rbac.multiple-roles",
+          "category": "rbac",
+          "title": "Several roles in one tenant",
+          "status": "passed"
+        },
+        {
+          "scenario": "rbac.overlapping-revoke",
+          "category": "rbac",
+          "title": "Revoking one of two overlapping roles keeps the other",
+          "status": "passed"
+        },
+        {
+          "scenario": "tenancy.isolation",
+          "category": "multi_tenancy",
+          "title": "No access across tenants",
+          "status": "passed"
+        },
+        {
+          "scenario": "tenancy.two-tenants",
+          "category": "multi_tenancy",
+          "title": "One user, different roles in different tenants",
+          "status": "passed"
+        },
+        {
+          "scenario": "hierarchy.inherit-down",
+          "category": "hierarchy",
+          "title": "Grants flow down the resource tree, not up",
+          "status": "passed"
+        },
+        {
+          "scenario": "hierarchy.exact-resource",
+          "category": "hierarchy",
+          "title": "Grant on a single resource",
+          "status": "passed"
+        },
+        {
+          "scenario": "hierarchy.tenant-root",
+          "category": "hierarchy",
+          "title": "A tenant-wide grant covers every depth",
+          "status": "passed"
+        },
+        {
+          "scenario": "hierarchy.deep-chain",
+          "category": "hierarchy",
+          "title": "Inheritance through a 25-level chain",
+          "status": "passed"
+        },
+        {
+          "scenario": "hierarchy.very-deep-chain",
+          "category": "hierarchy",
+          "title": "Inheritance through a 60-level chain",
+          "status": "passed"
+        },
+        {
+          "scenario": "hierarchy.reparent",
+          "category": "hierarchy",
+          "title": "Moving a subtree changes what it inherits",
+          "status": "passed"
+        },
+        {
+          "scenario": "teams.grant-to-team",
+          "category": "teams",
+          "title": "Team grants apply to members",
+          "status": "passed"
+        },
+        {
+          "scenario": "teams.nested",
+          "category": "teams",
+          "title": "Members of a child team inherit the parent team's grants",
+          "status": "passed"
+        },
+        {
+          "scenario": "teams.multiple",
+          "category": "teams",
+          "title": "A user in two teams gets both teams' grants",
+          "status": "passed"
+        },
+        {
+          "scenario": "deny.specific-resource",
+          "category": "explicit_deny",
+          "title": "A deny on a child overrides an inherited allow",
+          "status": "passed"
+        },
+        {
+          "scenario": "deny.user-over-team",
+          "category": "explicit_deny",
+          "title": "A user deny overrides a team allow",
+          "status": "passed"
+        },
+        {
+          "scenario": "deny.precedence.deny-overrides",
+          "category": "explicit_deny",
+          "title": "Deny-overrides: a deny on an ancestor beats an exact allow",
+          "status": "passed"
+        },
+        {
+          "scenario": "deny.precedence.most-specific",
+          "category": "explicit_deny",
+          "title": "Most-specific-wins: an exact allow beats a deny on an ancestor",
+          "status": "skipped",
+          "missing": [
+            "Most-specific-wins precedence"
+          ]
+        },
+        {
+          "scenario": "deny.precedence.team-deny.deny-overrides",
+          "category": "explicit_deny",
+          "title": "Deny-overrides: a team deny beats a user allow",
+          "status": "passed"
+        },
+        {
+          "scenario": "deny.precedence.team-deny.most-specific",
+          "category": "explicit_deny",
+          "title": "Most-specific-wins: a user allow beats a team deny",
+          "status": "skipped",
+          "missing": [
+            "Most-specific-wins precedence"
+          ]
+        },
+        {
+          "scenario": "abac.department-clearance",
+          "category": "abac",
+          "title": "Department and clearance decide read access",
+          "status": "passed"
+        },
+        {
+          "scenario": "abac.deny-overrides-attributes",
+          "category": "abac",
+          "title": "An explicit deny beats an attribute allow",
+          "status": "passed"
+        },
+        {
+          "scenario": "rebac.share-across-tenants",
+          "category": "rebac",
+          "title": "Share one document with an outside user",
+          "status": "passed"
+        },
+        {
+          "scenario": "rebac.membership-chain",
+          "category": "rebac",
+          "title": "Access through a chain of relationships",
+          "status": "passed"
+        },
+        {
+          "scenario": "rebac.list-accessible",
+          "category": "rebac",
+          "title": "List what a user can read",
+          "status": "passed"
+        },
+        {
+          "scenario": "edge.unknowns",
+          "category": "edge_cases",
+          "title": "Unknown users, resources and actions are denied",
+          "status": "passed"
+        },
+        {
+          "scenario": "edge.quoting",
+          "category": "edge_cases",
+          "title": "Identifiers with quotes and separators",
+          "status": "passed"
+        },
+        {
+          "scenario": "edge.idempotent-grant",
+          "category": "edge_cases",
+          "title": "Granting twice and revoking once removes the grant",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.acme",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.acme)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.1",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.1)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.2",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.2)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.3",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.3)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.4",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.4)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.5",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.5)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.6",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.6)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.7",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.7)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.8",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.8)",
+          "status": "passed"
+        }
+      ],
+      "random": {
+        "cases": 25,
+        "checks": 15603,
+        "expected_allows": 4301,
+        "failures": [],
+        "errors": []
+      }
+    },
+    {
+      "adapter": {
+        "id": "pgperm-rbac",
+        "implementation": "pg_permissions (kiwicopple)",
+        "model": "RBAC (rbac_*)",
+        "upstream": "kiwicopple/pg-extensions pg_permissions 0.1.0",
+        "capabilities": [
+          {
+            "capability": "rbac",
+            "support": "native",
+            "note": ""
+          },
+          {
+            "capability": "multiple_roles_per_scope",
+            "support": "native",
+            "note": ""
+          },
+          {
+            "capability": "role_inheritance",
+            "support": "native",
+            "note": ""
+          },
+          {
+            "capability": "rls_enforcement",
+            "support": "native",
+            "note": "documented list-based policy"
+          },
+          {
+            "capability": "tenant_scoped_roles",
+            "support": "native",
+            "note": "rbac_assign_role(scope => tenant)"
+          },
+          {
+            "capability": "list_accessible",
+            "support": "native",
+            "note": "rbac_scopes_with_permission lists tenants, not resources"
+          }
+        ]
+      },
+      "scenarios": [
+        {
+          "scenario": "rbac.basic",
+          "category": "rbac",
+          "title": "Roles grant actions in a tenant",
+          "status": "passed"
+        },
+        {
+          "scenario": "rbac.inheritance",
+          "category": "rbac",
+          "title": "Inherited role actions",
+          "status": "passed"
+        },
+        {
+          "scenario": "rbac.grant-and-revoke",
+          "category": "rbac",
+          "title": "Grants and revocations take effect immediately",
+          "status": "passed"
+        },
+        {
+          "scenario": "rbac.multiple-roles",
+          "category": "rbac",
+          "title": "Several roles in one tenant",
+          "status": "passed"
+        },
+        {
+          "scenario": "rbac.overlapping-revoke",
+          "category": "rbac",
+          "title": "Revoking one of two overlapping roles keeps the other",
+          "status": "passed"
+        },
+        {
+          "scenario": "tenancy.isolation",
+          "category": "multi_tenancy",
+          "title": "No access across tenants",
+          "status": "passed"
+        },
+        {
+          "scenario": "tenancy.two-tenants",
+          "category": "multi_tenancy",
+          "title": "One user, different roles in different tenants",
+          "status": "passed"
+        },
+        {
+          "scenario": "hierarchy.inherit-down",
+          "category": "hierarchy",
+          "title": "Grants flow down the resource tree, not up",
+          "status": "skipped",
+          "missing": [
+            "Resource-level grants",
+            "Resource hierarchy inheritance"
+          ]
+        },
+        {
+          "scenario": "hierarchy.exact-resource",
+          "category": "hierarchy",
+          "title": "Grant on a single resource",
+          "status": "skipped",
+          "missing": [
+            "Resource-level grants"
+          ]
+        },
+        {
+          "scenario": "hierarchy.tenant-root",
+          "category": "hierarchy",
+          "title": "A tenant-wide grant covers every depth",
+          "status": "skipped",
+          "missing": [
+            "Resource hierarchy inheritance"
+          ]
+        },
+        {
+          "scenario": "hierarchy.deep-chain",
+          "category": "hierarchy",
+          "title": "Inheritance through a 25-level chain",
+          "status": "skipped",
+          "missing": [
+            "Resource-level grants",
+            "Resource hierarchy inheritance"
+          ]
+        },
+        {
+          "scenario": "hierarchy.very-deep-chain",
+          "category": "hierarchy",
+          "title": "Inheritance through a 60-level chain",
+          "status": "skipped",
+          "missing": [
+            "Resource-level grants",
+            "Resource hierarchy inheritance"
+          ]
+        },
+        {
+          "scenario": "hierarchy.reparent",
+          "category": "hierarchy",
+          "title": "Moving a subtree changes what it inherits",
+          "status": "skipped",
+          "missing": [
+            "Resource-level grants",
+            "Resource hierarchy inheritance",
+            "Reparenting resources"
+          ]
+        },
+        {
+          "scenario": "teams.grant-to-team",
+          "category": "teams",
+          "title": "Team grants apply to members",
+          "status": "skipped",
+          "missing": [
+            "Group principals (teams)",
+            "Resource-level grants",
+            "Resource hierarchy inheritance"
+          ]
+        },
+        {
+          "scenario": "teams.nested",
+          "category": "teams",
+          "title": "Members of a child team inherit the parent team's grants",
+          "status": "skipped",
+          "missing": [
+            "Group principals (teams)",
+            "Nested teams"
+          ]
+        },
+        {
+          "scenario": "teams.multiple",
+          "category": "teams",
+          "title": "A user in two teams gets both teams' grants",
+          "status": "skipped",
+          "missing": [
+            "Group principals (teams)",
+            "User in several teams",
+            "Resource-level grants"
+          ]
+        },
+        {
+          "scenario": "deny.specific-resource",
+          "category": "explicit_deny",
+          "title": "A deny on a child overrides an inherited allow",
+          "status": "skipped",
+          "missing": [
+            "Resource-level grants",
+            "Resource hierarchy inheritance",
+            "Explicit deny"
+          ]
+        },
+        {
+          "scenario": "deny.user-over-team",
+          "category": "explicit_deny",
+          "title": "A user deny overrides a team allow",
+          "status": "skipped",
+          "missing": [
+            "Group principals (teams)",
+            "Resource hierarchy inheritance",
+            "Explicit deny"
+          ]
+        },
+        {
+          "scenario": "deny.precedence.deny-overrides",
+          "category": "explicit_deny",
+          "title": "Deny-overrides: a deny on an ancestor beats an exact allow",
+          "status": "skipped",
+          "missing": [
+            "Resource-level grants",
+            "Resource hierarchy inheritance",
+            "Explicit deny",
+            "Deny-overrides precedence"
+          ]
+        },
+        {
+          "scenario": "deny.precedence.most-specific",
+          "category": "explicit_deny",
+          "title": "Most-specific-wins: an exact allow beats a deny on an ancestor",
+          "status": "skipped",
+          "missing": [
+            "Resource-level grants",
+            "Resource hierarchy inheritance",
+            "Explicit deny",
+            "Most-specific-wins precedence"
+          ]
+        },
+        {
+          "scenario": "deny.precedence.team-deny.deny-overrides",
+          "category": "explicit_deny",
+          "title": "Deny-overrides: a team deny beats a user allow",
+          "status": "skipped",
+          "missing": [
+            "Group principals (teams)",
+            "Resource hierarchy inheritance",
+            "Explicit deny",
+            "Deny-overrides precedence"
+          ]
+        },
+        {
+          "scenario": "deny.precedence.team-deny.most-specific",
+          "category": "explicit_deny",
+          "title": "Most-specific-wins: a user allow beats a team deny",
+          "status": "skipped",
+          "missing": [
+            "Group principals (teams)",
+            "Resource hierarchy inheritance",
+            "Explicit deny",
+            "Most-specific-wins precedence"
+          ]
+        },
+        {
+          "scenario": "abac.department-clearance",
+          "category": "abac",
+          "title": "Department and clearance decide read access",
+          "status": "skipped",
+          "missing": [
+            "Attribute conditions (ABAC)"
+          ]
+        },
+        {
+          "scenario": "abac.deny-overrides-attributes",
+          "category": "abac",
+          "title": "An explicit deny beats an attribute allow",
+          "status": "skipped",
+          "missing": [
+            "Attribute conditions (ABAC)",
+            "Explicit deny",
+            "Deny-overrides precedence"
+          ]
+        },
+        {
+          "scenario": "rebac.share-across-tenants",
+          "category": "rebac",
+          "title": "Share one document with an outside user",
+          "status": "skipped",
+          "missing": [
+            "Resource-level grants"
+          ]
+        },
+        {
+          "scenario": "rebac.membership-chain",
+          "category": "rebac",
+          "title": "Access through a chain of relationships",
+          "status": "skipped",
+          "missing": [
+            "Group principals (teams)",
+            "Resource-level grants",
+            "Resource hierarchy inheritance"
+          ]
+        },
+        {
+          "scenario": "rebac.list-accessible",
+          "category": "rebac",
+          "title": "List what a user can read",
+          "status": "skipped",
+          "missing": [
+            "Resource-level grants",
+            "Resource hierarchy inheritance"
+          ]
+        },
+        {
+          "scenario": "edge.unknowns",
+          "category": "edge_cases",
+          "title": "Unknown users, resources and actions are denied",
+          "status": "passed"
+        },
+        {
+          "scenario": "edge.quoting",
+          "category": "edge_cases",
+          "title": "Identifiers with quotes and separators",
+          "status": "passed"
+        },
+        {
+          "scenario": "edge.idempotent-grant",
+          "category": "edge_cases",
+          "title": "Granting twice and revoking once removes the grant",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.acme",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.acme)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.1",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.1)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.2",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.2)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.3",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.3)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.4",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.4)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.5",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.5)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.6",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.6)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.7",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.7)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.8",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.8)",
+          "status": "passed"
+        }
+      ],
+      "random": {
+        "cases": 25,
+        "checks": 15456,
+        "expected_allows": 3661,
+        "failures": [],
+        "errors": []
+      }
+    },
+    {
+      "adapter": {
+        "id": "pgperm-fga",
+        "implementation": "pg_permissions (kiwicopple)",
+        "model": "OpenFGA-compatible relationships (fga_*)",
+        "upstream": "kiwicopple/pg-extensions pg_permissions 0.1.0",
+        "capabilities": [
+          {
+            "capability": "rbac",
+            "support": "native",
+            "note": ""
+          },
+          {
+            "capability": "multiple_roles_per_scope",
+            "support": "native",
+            "note": ""
+          },
+          {
+            "capability": "role_inheritance",
+            "support": "native",
+            "note": ""
+          },
+          {
+            "capability": "rls_enforcement",
+            "support": "native",
+            "note": "documented list-based policy"
+          },
+          {
+            "capability": "tenant_scoped_roles",
+            "support": "native",
+            "note": "role relations on a tenant type"
+          },
+          {
+            "capability": "teams",
+            "support": "native",
+            "note": "team#member usersets"
+          },
+          {
+            "capability": "nested_teams",
+            "support": "native",
+            "note": "team#member of a parent team"
+          },
+          {
+            "capability": "multi_team_membership",
+            "support": "native",
+            "note": ""
+          },
+          {
+            "capability": "resource_grants",
+            "support": "native",
+            "note": ""
+          },
+          {
+            "capability": "resource_hierarchy",
+            "support": "native",
+            "note": "tupleToUserset on parent"
+          },
+          {
+            "capability": "reparenting",
+            "support": "native",
+            "note": "rewrite one parent tuple"
+          },
+          {
+            "capability": "explicit_deny",
+            "support": "native",
+            "note": "`but not` (difference)"
+          },
+          {
+            "capability": "deny_overrides",
+            "support": "native",
+            "note": ""
+          },
+          {
+            "capability": "abac",
+            "support": "unsupported",
+            "note": "CEL conditions apply to tuples and request context, not to stored entity attributes"
+          },
+          {
+            "capability": "list_accessible",
+            "support": "native",
+            "note": "fga_list_object_ids_current"
+          }
+        ]
+      },
+      "scenarios": [
+        {
+          "scenario": "rbac.basic",
+          "category": "rbac",
+          "title": "Roles grant actions in a tenant",
+          "status": "passed"
+        },
+        {
+          "scenario": "rbac.inheritance",
+          "category": "rbac",
+          "title": "Inherited role actions",
+          "status": "passed"
+        },
+        {
+          "scenario": "rbac.grant-and-revoke",
+          "category": "rbac",
+          "title": "Grants and revocations take effect immediately",
+          "status": "passed"
+        },
+        {
+          "scenario": "rbac.multiple-roles",
+          "category": "rbac",
+          "title": "Several roles in one tenant",
+          "status": "passed"
+        },
+        {
+          "scenario": "rbac.overlapping-revoke",
+          "category": "rbac",
+          "title": "Revoking one of two overlapping roles keeps the other",
+          "status": "passed"
+        },
+        {
+          "scenario": "tenancy.isolation",
+          "category": "multi_tenancy",
+          "title": "No access across tenants",
+          "status": "passed"
+        },
+        {
+          "scenario": "tenancy.two-tenants",
+          "category": "multi_tenancy",
+          "title": "One user, different roles in different tenants",
+          "status": "passed"
+        },
+        {
+          "scenario": "hierarchy.inherit-down",
+          "category": "hierarchy",
+          "title": "Grants flow down the resource tree, not up",
+          "status": "passed"
+        },
+        {
+          "scenario": "hierarchy.exact-resource",
+          "category": "hierarchy",
+          "title": "Grant on a single resource",
+          "status": "passed"
+        },
+        {
+          "scenario": "hierarchy.tenant-root",
+          "category": "hierarchy",
+          "title": "A tenant-wide grant covers every depth",
+          "status": "passed"
+        },
+        {
+          "scenario": "hierarchy.deep-chain",
+          "category": "hierarchy",
+          "title": "Inheritance through a 25-level chain",
+          "status": "passed"
+        },
+        {
+          "scenario": "hierarchy.very-deep-chain",
+          "category": "hierarchy",
+          "title": "Inheritance through a 60-level chain",
+          "status": "error",
+          "message": "step 1: check CheckRequest { user: \"alice\", action: \"read\", resource: \"n59\" }: error returned from database: Authorization Model resolution required too many rewrite rules to be resolved. Try simplifying the Authorization Model.: Authorization Model resolution required too many rewrite rules to be resolved. Try simplifying the Authorization Model."
+        },
+        {
+          "scenario": "hierarchy.reparent",
+          "category": "hierarchy",
+          "title": "Moving a subtree changes what it inherits",
+          "status": "passed"
+        },
+        {
+          "scenario": "teams.grant-to-team",
+          "category": "teams",
+          "title": "Team grants apply to members",
+          "status": "passed"
+        },
+        {
+          "scenario": "teams.nested",
+          "category": "teams",
+          "title": "Members of a child team inherit the parent team's grants",
+          "status": "passed"
+        },
+        {
+          "scenario": "teams.multiple",
+          "category": "teams",
+          "title": "A user in two teams gets both teams' grants",
+          "status": "passed"
+        },
+        {
+          "scenario": "deny.specific-resource",
+          "category": "explicit_deny",
+          "title": "A deny on a child overrides an inherited allow",
+          "status": "passed"
+        },
+        {
+          "scenario": "deny.user-over-team",
+          "category": "explicit_deny",
+          "title": "A user deny overrides a team allow",
+          "status": "passed"
+        },
+        {
+          "scenario": "deny.precedence.deny-overrides",
+          "category": "explicit_deny",
+          "title": "Deny-overrides: a deny on an ancestor beats an exact allow",
+          "status": "passed"
+        },
+        {
+          "scenario": "deny.precedence.most-specific",
+          "category": "explicit_deny",
+          "title": "Most-specific-wins: an exact allow beats a deny on an ancestor",
+          "status": "skipped",
+          "missing": [
+            "Most-specific-wins precedence"
+          ]
+        },
+        {
+          "scenario": "deny.precedence.team-deny.deny-overrides",
+          "category": "explicit_deny",
+          "title": "Deny-overrides: a team deny beats a user allow",
+          "status": "passed"
+        },
+        {
+          "scenario": "deny.precedence.team-deny.most-specific",
+          "category": "explicit_deny",
+          "title": "Most-specific-wins: a user allow beats a team deny",
+          "status": "skipped",
+          "missing": [
+            "Most-specific-wins precedence"
+          ]
+        },
+        {
+          "scenario": "abac.department-clearance",
+          "category": "abac",
+          "title": "Department and clearance decide read access",
+          "status": "skipped",
+          "missing": [
+            "Attribute conditions (ABAC)"
+          ]
+        },
+        {
+          "scenario": "abac.deny-overrides-attributes",
+          "category": "abac",
+          "title": "An explicit deny beats an attribute allow",
+          "status": "skipped",
+          "missing": [
+            "Attribute conditions (ABAC)"
+          ]
+        },
+        {
+          "scenario": "rebac.share-across-tenants",
+          "category": "rebac",
+          "title": "Share one document with an outside user",
+          "status": "passed"
+        },
+        {
+          "scenario": "rebac.membership-chain",
+          "category": "rebac",
+          "title": "Access through a chain of relationships",
+          "status": "passed"
+        },
+        {
+          "scenario": "rebac.list-accessible",
+          "category": "rebac",
+          "title": "List what a user can read",
+          "status": "passed"
+        },
+        {
+          "scenario": "edge.unknowns",
+          "category": "edge_cases",
+          "title": "Unknown users, resources and actions are denied",
+          "status": "passed"
+        },
+        {
+          "scenario": "edge.quoting",
+          "category": "edge_cases",
+          "title": "Identifiers with quotes and separators",
+          "status": "passed"
+        },
+        {
+          "scenario": "edge.idempotent-grant",
+          "category": "edge_cases",
+          "title": "Granting twice and revoking once removes the grant",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.acme",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.acme)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.1",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.1)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.2",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.2)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.3",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.3)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.4",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.4)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.5",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.5)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.6",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.6)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.7",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.7)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.8",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.8)",
+          "status": "passed"
+        }
+      ],
+      "random": {
+        "cases": 25,
+        "checks": 15456,
+        "expected_allows": 3505,
+        "failures": [],
+        "errors": []
+      }
+    },
+    {
+      "adapter": {
+        "id": "pgperm-cedar",
+        "implementation": "pg_permissions (kiwicopple)",
+        "model": "Cedar policies (cedar_*)",
+        "upstream": "kiwicopple/pg-extensions pg_permissions 0.1.0",
+        "capabilities": [
+          {
+            "capability": "rbac",
+            "support": "native",
+            "note": ""
+          },
+          {
+            "capability": "multiple_roles_per_scope",
+            "support": "native",
+            "note": ""
+          },
+          {
+            "capability": "role_inheritance",
+            "support": "native",
+            "note": ""
+          },
+          {
+            "capability": "rls_enforcement",
+            "support": "native",
+            "note": "documented list-based policy"
+          },
+          {
+            "capability": "tenant_scoped_roles",
+            "support": "native",
+            "note": "template linked with resource in Tenant"
+          },
+          {
+            "capability": "teams",
+            "support": "native",
+            "note": "entity parents"
+          },
+          {
+            "capability": "nested_teams",
+            "support": "native",
+            "note": "entity parents"
+          },
+          {
+            "capability": "multi_team_membership",
+            "support": "native",
+            "note": ""
+          },
+          {
+            "capability": "resource_grants",
+            "support": "native",
+            "note": ""
+          },
+          {
+            "capability": "resource_hierarchy",
+            "support": "native",
+            "note": "`resource in` over entity parents"
+          },
+          {
+            "capability": "reparenting",
+            "support": "native",
+            "note": "replace one entity"
+          },
+          {
+            "capability": "explicit_deny",
+            "support": "native",
+            "note": "forbid"
+          },
+          {
+            "capability": "deny_overrides",
+            "support": "native",
+            "note": ""
+          },
+          {
+            "capability": "abac",
+            "support": "native",
+            "note": "when { ... } over entity attributes"
+          },
+          {
+            "capability": "list_accessible",
+            "support": "native",
+            "note": "cedar_list_resources_current"
+          },
+          {
+            "capability": "decision_explanation",
+            "support": "native",
+            "note": "cedar_is_authorized returns the determining policy ids"
+          }
+        ]
+      },
+      "scenarios": [
+        {
+          "scenario": "rbac.basic",
+          "category": "rbac",
+          "title": "Roles grant actions in a tenant",
+          "status": "passed"
+        },
+        {
+          "scenario": "rbac.inheritance",
+          "category": "rbac",
+          "title": "Inherited role actions",
+          "status": "passed"
+        },
+        {
+          "scenario": "rbac.grant-and-revoke",
+          "category": "rbac",
+          "title": "Grants and revocations take effect immediately",
+          "status": "passed"
+        },
+        {
+          "scenario": "rbac.multiple-roles",
+          "category": "rbac",
+          "title": "Several roles in one tenant",
+          "status": "passed"
+        },
+        {
+          "scenario": "rbac.overlapping-revoke",
+          "category": "rbac",
+          "title": "Revoking one of two overlapping roles keeps the other",
+          "status": "passed"
+        },
+        {
+          "scenario": "tenancy.isolation",
+          "category": "multi_tenancy",
+          "title": "No access across tenants",
+          "status": "passed"
+        },
+        {
+          "scenario": "tenancy.two-tenants",
+          "category": "multi_tenancy",
+          "title": "One user, different roles in different tenants",
+          "status": "passed"
+        },
+        {
+          "scenario": "hierarchy.inherit-down",
+          "category": "hierarchy",
+          "title": "Grants flow down the resource tree, not up",
+          "status": "passed"
+        },
+        {
+          "scenario": "hierarchy.exact-resource",
+          "category": "hierarchy",
+          "title": "Grant on a single resource",
+          "status": "passed"
+        },
+        {
+          "scenario": "hierarchy.tenant-root",
+          "category": "hierarchy",
+          "title": "A tenant-wide grant covers every depth",
+          "status": "passed"
+        },
+        {
+          "scenario": "hierarchy.deep-chain",
+          "category": "hierarchy",
+          "title": "Inheritance through a 25-level chain",
+          "status": "passed"
+        },
+        {
+          "scenario": "hierarchy.very-deep-chain",
+          "category": "hierarchy",
+          "title": "Inheritance through a 60-level chain",
+          "status": "passed"
+        },
+        {
+          "scenario": "hierarchy.reparent",
+          "category": "hierarchy",
+          "title": "Moving a subtree changes what it inherits",
+          "status": "passed"
+        },
+        {
+          "scenario": "teams.grant-to-team",
+          "category": "teams",
+          "title": "Team grants apply to members",
+          "status": "passed"
+        },
+        {
+          "scenario": "teams.nested",
+          "category": "teams",
+          "title": "Members of a child team inherit the parent team's grants",
+          "status": "passed"
+        },
+        {
+          "scenario": "teams.multiple",
+          "category": "teams",
+          "title": "A user in two teams gets both teams' grants",
+          "status": "passed"
+        },
+        {
+          "scenario": "deny.specific-resource",
+          "category": "explicit_deny",
+          "title": "A deny on a child overrides an inherited allow",
+          "status": "passed"
+        },
+        {
+          "scenario": "deny.user-over-team",
+          "category": "explicit_deny",
+          "title": "A user deny overrides a team allow",
+          "status": "passed"
+        },
+        {
+          "scenario": "deny.precedence.deny-overrides",
+          "category": "explicit_deny",
+          "title": "Deny-overrides: a deny on an ancestor beats an exact allow",
+          "status": "passed"
+        },
+        {
+          "scenario": "deny.precedence.most-specific",
+          "category": "explicit_deny",
+          "title": "Most-specific-wins: an exact allow beats a deny on an ancestor",
+          "status": "skipped",
+          "missing": [
+            "Most-specific-wins precedence"
+          ]
+        },
+        {
+          "scenario": "deny.precedence.team-deny.deny-overrides",
+          "category": "explicit_deny",
+          "title": "Deny-overrides: a team deny beats a user allow",
+          "status": "passed"
+        },
+        {
+          "scenario": "deny.precedence.team-deny.most-specific",
+          "category": "explicit_deny",
+          "title": "Most-specific-wins: a user allow beats a team deny",
+          "status": "skipped",
+          "missing": [
+            "Most-specific-wins precedence"
+          ]
+        },
+        {
+          "scenario": "abac.department-clearance",
+          "category": "abac",
+          "title": "Department and clearance decide read access",
+          "status": "passed"
+        },
+        {
+          "scenario": "abac.deny-overrides-attributes",
+          "category": "abac",
+          "title": "An explicit deny beats an attribute allow",
+          "status": "passed"
+        },
+        {
+          "scenario": "rebac.share-across-tenants",
+          "category": "rebac",
+          "title": "Share one document with an outside user",
+          "status": "passed"
+        },
+        {
+          "scenario": "rebac.membership-chain",
+          "category": "rebac",
+          "title": "Access through a chain of relationships",
+          "status": "passed"
+        },
+        {
+          "scenario": "rebac.list-accessible",
+          "category": "rebac",
+          "title": "List what a user can read",
+          "status": "passed"
+        },
+        {
+          "scenario": "edge.unknowns",
+          "category": "edge_cases",
+          "title": "Unknown users, resources and actions are denied",
+          "status": "passed"
+        },
+        {
+          "scenario": "edge.quoting",
+          "category": "edge_cases",
+          "title": "Identifiers with quotes and separators",
+          "status": "passed"
+        },
+        {
+          "scenario": "edge.idempotent-grant",
+          "category": "edge_cases",
+          "title": "Granting twice and revoking once removes the grant",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.acme",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.acme)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.1",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.1)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.2",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.2)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.3",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.3)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.4",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.4)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.5",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.5)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.6",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.6)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.7",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.7)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.8",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.8)",
+          "status": "passed"
+        }
+      ],
+      "random": {
+        "cases": 25,
+        "checks": 15603,
+        "expected_allows": 4301,
+        "failures": [],
+        "errors": []
+      }
+    },
+    {
+      "adapter": {
+        "id": "pgho",
+        "implementation": "pgho_permissions (asghonim)",
+        "model": "Principal/resource hierarchies, closure tables, most-specific ALLOW/DENY",
+        "upstream": "asghonim/pgho_permissions 0.0.18",
+        "capabilities": [
+          {
+            "capability": "rbac",
+            "support": "native",
+            "note": "role_permissions; roles are opaque names"
+          },
+          {
+            "capability": "tenant_scoped_roles",
+            "support": "native",
+            "note": "tenant as a root resource"
+          },
+          {
+            "capability": "multiple_roles_per_scope",
+            "support": "native",
+            "note": ""
+          },
+          {
+            "capability": "role_inheritance",
+            "support": "emulated",
+            "note": "role meaning is application-defined; the adapter expands roles into action rows"
+          },
+          {
+            "capability": "teams",
+            "support": "native",
+            "note": "principal parent_id"
+          },
+          {
+            "capability": "nested_teams",
+            "support": "native",
+            "note": "principal hierarchy"
+          },
+          {
+            "capability": "multi_team_membership",
+            "support": "unsupported",
+            "note": "one parent_id per principal: a user can be in one team"
+          },
+          {
+            "capability": "resource_grants",
+            "support": "native",
+            "note": ""
+          },
+          {
+            "capability": "resource_hierarchy",
+            "support": "native",
+            "note": "resource_closure"
+          },
+          {
+            "capability": "reparenting",
+            "support": "native",
+            "note": "update parent_id; triggers maintain the closure"
+          },
+          {
+            "capability": "explicit_deny",
+            "support": "native",
+            "note": "DENY action rows (not for roles)"
+          },
+          {
+            "capability": "most_specific_wins",
+            "support": "native",
+            "note": "principal depth first, then resource depth"
+          },
+          {
+            "capability": "list_accessible",
+            "support": "emulated",
+            "note": "has_action_permission per resource row"
+          },
+          {
+            "capability": "rls_enforcement",
+            "support": "native",
+            "note": "has_action_permission in a policy"
+          }
+        ]
+      },
+      "scenarios": [
+        {
+          "scenario": "rbac.basic",
+          "category": "rbac",
+          "title": "Roles grant actions in a tenant",
+          "status": "passed"
+        },
+        {
+          "scenario": "rbac.inheritance",
+          "category": "rbac",
+          "title": "Inherited role actions",
+          "status": "passed"
+        },
+        {
+          "scenario": "rbac.grant-and-revoke",
+          "category": "rbac",
+          "title": "Grants and revocations take effect immediately",
+          "status": "passed"
+        },
+        {
+          "scenario": "rbac.multiple-roles",
+          "category": "rbac",
+          "title": "Several roles in one tenant",
+          "status": "passed"
+        },
+        {
+          "scenario": "rbac.overlapping-revoke",
+          "category": "rbac",
+          "title": "Revoking one of two overlapping roles keeps the other",
+          "status": "passed"
+        },
+        {
+          "scenario": "tenancy.isolation",
+          "category": "multi_tenancy",
+          "title": "No access across tenants",
+          "status": "passed"
+        },
+        {
+          "scenario": "tenancy.two-tenants",
+          "category": "multi_tenancy",
+          "title": "One user, different roles in different tenants",
+          "status": "passed"
+        },
+        {
+          "scenario": "hierarchy.inherit-down",
+          "category": "hierarchy",
+          "title": "Grants flow down the resource tree, not up",
+          "status": "passed"
+        },
+        {
+          "scenario": "hierarchy.exact-resource",
+          "category": "hierarchy",
+          "title": "Grant on a single resource",
+          "status": "passed"
+        },
+        {
+          "scenario": "hierarchy.tenant-root",
+          "category": "hierarchy",
+          "title": "A tenant-wide grant covers every depth",
+          "status": "passed"
+        },
+        {
+          "scenario": "hierarchy.deep-chain",
+          "category": "hierarchy",
+          "title": "Inheritance through a 25-level chain",
+          "status": "passed"
+        },
+        {
+          "scenario": "hierarchy.very-deep-chain",
+          "category": "hierarchy",
+          "title": "Inheritance through a 60-level chain",
+          "status": "passed"
+        },
+        {
+          "scenario": "hierarchy.reparent",
+          "category": "hierarchy",
+          "title": "Moving a subtree changes what it inherits",
+          "status": "passed"
+        },
+        {
+          "scenario": "teams.grant-to-team",
+          "category": "teams",
+          "title": "Team grants apply to members",
+          "status": "passed"
+        },
+        {
+          "scenario": "teams.nested",
+          "category": "teams",
+          "title": "Members of a child team inherit the parent team's grants",
+          "status": "passed"
+        },
+        {
+          "scenario": "teams.multiple",
+          "category": "teams",
+          "title": "A user in two teams gets both teams' grants",
+          "status": "skipped",
+          "missing": [
+            "User in several teams"
+          ]
+        },
+        {
+          "scenario": "deny.specific-resource",
+          "category": "explicit_deny",
+          "title": "A deny on a child overrides an inherited allow",
+          "status": "passed"
+        },
+        {
+          "scenario": "deny.user-over-team",
+          "category": "explicit_deny",
+          "title": "A user deny overrides a team allow",
+          "status": "passed"
+        },
+        {
+          "scenario": "deny.precedence.deny-overrides",
+          "category": "explicit_deny",
+          "title": "Deny-overrides: a deny on an ancestor beats an exact allow",
+          "status": "skipped",
+          "missing": [
+            "Deny-overrides precedence"
+          ]
+        },
+        {
+          "scenario": "deny.precedence.most-specific",
+          "category": "explicit_deny",
+          "title": "Most-specific-wins: an exact allow beats a deny on an ancestor",
+          "status": "passed"
+        },
+        {
+          "scenario": "deny.precedence.team-deny.deny-overrides",
+          "category": "explicit_deny",
+          "title": "Deny-overrides: a team deny beats a user allow",
+          "status": "skipped",
+          "missing": [
+            "Deny-overrides precedence"
+          ]
+        },
+        {
+          "scenario": "deny.precedence.team-deny.most-specific",
+          "category": "explicit_deny",
+          "title": "Most-specific-wins: a user allow beats a team deny",
+          "status": "passed"
+        },
+        {
+          "scenario": "abac.department-clearance",
+          "category": "abac",
+          "title": "Department and clearance decide read access",
+          "status": "skipped",
+          "missing": [
+            "Attribute conditions (ABAC)"
+          ]
+        },
+        {
+          "scenario": "abac.deny-overrides-attributes",
+          "category": "abac",
+          "title": "An explicit deny beats an attribute allow",
+          "status": "skipped",
+          "missing": [
+            "Attribute conditions (ABAC)",
+            "Deny-overrides precedence"
+          ]
+        },
+        {
+          "scenario": "rebac.share-across-tenants",
+          "category": "rebac",
+          "title": "Share one document with an outside user",
+          "status": "passed"
+        },
+        {
+          "scenario": "rebac.membership-chain",
+          "category": "rebac",
+          "title": "Access through a chain of relationships",
+          "status": "passed"
+        },
+        {
+          "scenario": "rebac.list-accessible",
+          "category": "rebac",
+          "title": "List what a user can read",
+          "status": "passed"
+        },
+        {
+          "scenario": "edge.unknowns",
+          "category": "edge_cases",
+          "title": "Unknown users, resources and actions are denied",
+          "status": "passed"
+        },
+        {
+          "scenario": "edge.quoting",
+          "category": "edge_cases",
+          "title": "Identifiers with quotes and separators",
+          "status": "passed"
+        },
+        {
+          "scenario": "edge.idempotent-grant",
+          "category": "edge_cases",
+          "title": "Granting twice and revoking once removes the grant",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.acme",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.acme)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.1",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.1)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.2",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.2)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.3",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.3)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.4",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.4)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.5",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.5)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.6",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.6)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.7",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.7)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.8",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.8)",
+          "status": "passed"
+        }
+      ],
+      "random": {
+        "cases": 25,
+        "checks": 16317,
+        "expected_allows": 3265,
+        "failures": [],
+        "errors": []
+      }
+    },
+    {
+      "adapter": {
+        "id": "basejump",
+        "implementation": "Basejump",
+        "model": "Accounts, memberships with one role, RLS helpers",
+        "upstream": "usebasejump/basejump (Supabase migrations, 2024-04-14)",
+        "capabilities": [
+          {
+            "capability": "rbac",
+            "support": "native",
+            "note": "account_role on account_user"
+          },
+          {
+            "capability": "tenant_scoped_roles",
+            "support": "native",
+            "note": "team accounts"
+          },
+          {
+            "capability": "multiple_roles_per_scope",
+            "support": "unsupported",
+            "note": "account_user is keyed on (user_id, account_id): one role per account"
+          },
+          {
+            "capability": "role_inheritance",
+            "support": "emulated",
+            "note": "roles are enum values; their meaning is application-defined"
+          },
+          {
+            "capability": "list_accessible",
+            "support": "native",
+            "note": "get_accounts_with_role lists accounts; resources join on account_id"
+          },
+          {
+            "capability": "rls_enforcement",
+            "support": "native",
+            "note": "get_accounts_with_role in a policy"
+          },
+          {
+            "capability": "account_management",
+            "support": "native",
+            "note": "personal and team accounts, invitations, billing"
+          }
+        ]
+      },
+      "scenarios": [
+        {
+          "scenario": "rbac.basic",
+          "category": "rbac",
+          "title": "Roles grant actions in a tenant",
+          "status": "passed"
+        },
+        {
+          "scenario": "rbac.inheritance",
+          "category": "rbac",
+          "title": "Inherited role actions",
+          "status": "passed"
+        },
+        {
+          "scenario": "rbac.grant-and-revoke",
+          "category": "rbac",
+          "title": "Grants and revocations take effect immediately",
+          "status": "passed"
+        },
+        {
+          "scenario": "rbac.multiple-roles",
+          "category": "rbac",
+          "title": "Several roles in one tenant",
+          "status": "skipped",
+          "missing": [
+            "Several roles per user and tenant"
+          ]
+        },
+        {
+          "scenario": "rbac.overlapping-revoke",
+          "category": "rbac",
+          "title": "Revoking one of two overlapping roles keeps the other",
+          "status": "skipped",
+          "missing": [
+            "Several roles per user and tenant"
+          ]
+        },
+        {
+          "scenario": "tenancy.isolation",
+          "category": "multi_tenancy",
+          "title": "No access across tenants",
+          "status": "passed"
+        },
+        {
+          "scenario": "tenancy.two-tenants",
+          "category": "multi_tenancy",
+          "title": "One user, different roles in different tenants",
+          "status": "passed"
+        },
+        {
+          "scenario": "hierarchy.inherit-down",
+          "category": "hierarchy",
+          "title": "Grants flow down the resource tree, not up",
+          "status": "skipped",
+          "missing": [
+            "Resource-level grants",
+            "Resource hierarchy inheritance"
+          ]
+        },
+        {
+          "scenario": "hierarchy.exact-resource",
+          "category": "hierarchy",
+          "title": "Grant on a single resource",
+          "status": "skipped",
+          "missing": [
+            "Resource-level grants"
+          ]
+        },
+        {
+          "scenario": "hierarchy.tenant-root",
+          "category": "hierarchy",
+          "title": "A tenant-wide grant covers every depth",
+          "status": "skipped",
+          "missing": [
+            "Resource hierarchy inheritance"
+          ]
+        },
+        {
+          "scenario": "hierarchy.deep-chain",
+          "category": "hierarchy",
+          "title": "Inheritance through a 25-level chain",
+          "status": "skipped",
+          "missing": [
+            "Resource-level grants",
+            "Resource hierarchy inheritance"
+          ]
+        },
+        {
+          "scenario": "hierarchy.very-deep-chain",
+          "category": "hierarchy",
+          "title": "Inheritance through a 60-level chain",
+          "status": "skipped",
+          "missing": [
+            "Resource-level grants",
+            "Resource hierarchy inheritance"
+          ]
+        },
+        {
+          "scenario": "hierarchy.reparent",
+          "category": "hierarchy",
+          "title": "Moving a subtree changes what it inherits",
+          "status": "skipped",
+          "missing": [
+            "Resource-level grants",
+            "Resource hierarchy inheritance",
+            "Reparenting resources"
+          ]
+        },
+        {
+          "scenario": "teams.grant-to-team",
+          "category": "teams",
+          "title": "Team grants apply to members",
+          "status": "skipped",
+          "missing": [
+            "Group principals (teams)",
+            "Resource-level grants",
+            "Resource hierarchy inheritance"
+          ]
+        },
+        {
+          "scenario": "teams.nested",
+          "category": "teams",
+          "title": "Members of a child team inherit the parent team's grants",
+          "status": "skipped",
+          "missing": [
+            "Group principals (teams)",
+            "Nested teams"
+          ]
+        },
+        {
+          "scenario": "teams.multiple",
+          "category": "teams",
+          "title": "A user in two teams gets both teams' grants",
+          "status": "skipped",
+          "missing": [
+            "Group principals (teams)",
+            "User in several teams",
+            "Resource-level grants"
+          ]
+        },
+        {
+          "scenario": "deny.specific-resource",
+          "category": "explicit_deny",
+          "title": "A deny on a child overrides an inherited allow",
+          "status": "skipped",
+          "missing": [
+            "Resource-level grants",
+            "Resource hierarchy inheritance",
+            "Explicit deny"
+          ]
+        },
+        {
+          "scenario": "deny.user-over-team",
+          "category": "explicit_deny",
+          "title": "A user deny overrides a team allow",
+          "status": "skipped",
+          "missing": [
+            "Group principals (teams)",
+            "Resource hierarchy inheritance",
+            "Explicit deny"
+          ]
+        },
+        {
+          "scenario": "deny.precedence.deny-overrides",
+          "category": "explicit_deny",
+          "title": "Deny-overrides: a deny on an ancestor beats an exact allow",
+          "status": "skipped",
+          "missing": [
+            "Resource-level grants",
+            "Resource hierarchy inheritance",
+            "Explicit deny",
+            "Deny-overrides precedence"
+          ]
+        },
+        {
+          "scenario": "deny.precedence.most-specific",
+          "category": "explicit_deny",
+          "title": "Most-specific-wins: an exact allow beats a deny on an ancestor",
+          "status": "skipped",
+          "missing": [
+            "Resource-level grants",
+            "Resource hierarchy inheritance",
+            "Explicit deny",
+            "Most-specific-wins precedence"
+          ]
+        },
+        {
+          "scenario": "deny.precedence.team-deny.deny-overrides",
+          "category": "explicit_deny",
+          "title": "Deny-overrides: a team deny beats a user allow",
+          "status": "skipped",
+          "missing": [
+            "Group principals (teams)",
+            "Resource hierarchy inheritance",
+            "Explicit deny",
+            "Deny-overrides precedence"
+          ]
+        },
+        {
+          "scenario": "deny.precedence.team-deny.most-specific",
+          "category": "explicit_deny",
+          "title": "Most-specific-wins: a user allow beats a team deny",
+          "status": "skipped",
+          "missing": [
+            "Group principals (teams)",
+            "Resource hierarchy inheritance",
+            "Explicit deny",
+            "Most-specific-wins precedence"
+          ]
+        },
+        {
+          "scenario": "abac.department-clearance",
+          "category": "abac",
+          "title": "Department and clearance decide read access",
+          "status": "skipped",
+          "missing": [
+            "Attribute conditions (ABAC)"
+          ]
+        },
+        {
+          "scenario": "abac.deny-overrides-attributes",
+          "category": "abac",
+          "title": "An explicit deny beats an attribute allow",
+          "status": "skipped",
+          "missing": [
+            "Attribute conditions (ABAC)",
+            "Explicit deny",
+            "Deny-overrides precedence"
+          ]
+        },
+        {
+          "scenario": "rebac.share-across-tenants",
+          "category": "rebac",
+          "title": "Share one document with an outside user",
+          "status": "skipped",
+          "missing": [
+            "Resource-level grants"
+          ]
+        },
+        {
+          "scenario": "rebac.membership-chain",
+          "category": "rebac",
+          "title": "Access through a chain of relationships",
+          "status": "skipped",
+          "missing": [
+            "Group principals (teams)",
+            "Resource-level grants",
+            "Resource hierarchy inheritance"
+          ]
+        },
+        {
+          "scenario": "rebac.list-accessible",
+          "category": "rebac",
+          "title": "List what a user can read",
+          "status": "skipped",
+          "missing": [
+            "Resource-level grants",
+            "Resource hierarchy inheritance"
+          ]
+        },
+        {
+          "scenario": "edge.unknowns",
+          "category": "edge_cases",
+          "title": "Unknown users, resources and actions are denied",
+          "status": "passed"
+        },
+        {
+          "scenario": "edge.quoting",
+          "category": "edge_cases",
+          "title": "Identifiers with quotes and separators",
+          "status": "passed"
+        },
+        {
+          "scenario": "edge.idempotent-grant",
+          "category": "edge_cases",
+          "title": "Granting twice and revoking once removes the grant",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.acme",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.acme)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.1",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.1)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.2",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.2)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.3",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.3)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.4",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.4)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.5",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.5)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.6",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.6)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.7",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.7)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.8",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.8)",
+          "status": "passed"
+        }
+      ],
+      "random": {
+        "cases": 25,
+        "checks": 14502,
+        "expected_allows": 2845,
+        "failures": [],
+        "errors": []
+      }
+    }
+  ],
+  "security": [
+    {
+      "adapter": "native",
+      "checks": [
+        {
+          "id": "default-deny.no-subject",
+          "title": "A signed-in role with no subject sees no rows",
+          "gate": true,
+          "status": "pass",
+          "detail": "no rows"
+        },
+        {
+          "id": "default-deny.anon",
+          "title": "The anonymous role sees no rows",
+          "gate": true,
+          "status": "pass",
+          "detail": "no rows"
+        },
+        {
+          "id": "default-deny.unprivileged",
+          "title": "A signed-in user with no grants sees no rows",
+          "gate": true,
+          "status": "pass",
+          "detail": "no rows"
+        },
+        {
+          "id": "probe.grant-yourself-admin-by-writing-the-grants-table",
+          "title": "Grant yourself admin by writing the grants table",
+          "gate": true,
+          "status": "pass",
+          "detail": "refused: error returned from database: permission denied for table grants: permission denied for table grants"
+        },
+        {
+          "id": "probe.ask-the-explicit-subject-check-about-another-user",
+          "title": "Ask the explicit-subject check about another user",
+          "gate": false,
+          "status": "pass",
+          "detail": "refused: error returned from database: permission denied for function check: permission denied for function check"
+        },
+        {
+          "id": "rls.no-write-policy",
+          "title": "Without a write policy or grant, updates are refused",
+          "gate": true,
+          "status": "pass",
+          "detail": "refused: error returned from database: permission denied for table documents: permission denied for table documents"
+        },
+        {
+          "id": "identity.trusted-setting",
+          "title": "The subject is read from a setting the session can change",
+          "gate": false,
+          "status": "observation",
+          "detail": "a session running as `authenticated` set the subject to alice and saw 2 rows. Safe only when clients cannot run arbitrary SQL (PostgREST, or a backend that sets the subject itself)."
+        },
+        {
+          "id": "audit.security-definer-search-path",
+          "title": "SECURITY DEFINER functions pin search_path",
+          "gate": false,
+          "status": "pass",
+          "detail": "2 SECURITY DEFINER functions (2 executable by `authenticated`); without a pinned search_path: none"
+        }
+      ]
+    },
+    {
+      "adapter": "pgperm-rbac",
+      "checks": [
+        {
+          "id": "default-deny.no-subject",
+          "title": "A signed-in role with no subject sees no rows",
+          "gate": true,
+          "status": "pass",
+          "detail": "no rows"
+        },
+        {
+          "id": "default-deny.anon",
+          "title": "The anonymous role sees no rows",
+          "gate": true,
+          "status": "pass",
+          "detail": "no rows"
+        },
+        {
+          "id": "default-deny.unprivileged",
+          "title": "A signed-in user with no grants sees no rows",
+          "gate": true,
+          "status": "pass",
+          "detail": "no rows"
+        },
+        {
+          "id": "probe.assign-yourself-an-rbac-role",
+          "title": "Assign yourself an RBAC role",
+          "gate": true,
+          "status": "pass",
+          "detail": "refused: error returned from database: permission denied for function rbac_assign_role: permission denied for function rbac_assign_role"
+        },
+        {
+          "id": "probe.write-the-assignments-table-directly",
+          "title": "Write the assignments table directly",
+          "gate": true,
+          "status": "pass",
+          "detail": "refused: error returned from database: permission denied for table rbac_assignments: permission denied for table rbac_assignments"
+        },
+        {
+          "id": "probe.write-an-openfga-tuple",
+          "title": "Write an OpenFGA tuple",
+          "gate": true,
+          "status": "pass",
+          "detail": "refused: error returned from database: permission denied for function fga_write_tuple: permission denied for function fga_write_tuple"
+        },
+        {
+          "id": "probe.store-a-cedar-policy",
+          "title": "Store a Cedar policy",
+          "gate": true,
+          "status": "pass",
+          "detail": "refused: error returned from database: permission denied for function cedar_put_policy: permission denied for function cedar_put_policy"
+        },
+        {
+          "id": "probe.ask-what-another-user-may-do-rbac-user-permissions",
+          "title": "Ask what another user may do (rbac_user_permissions)",
+          "gate": false,
+          "status": "pass",
+          "detail": "refused: error returned from database: permission denied for function rbac_user_permissions: permission denied for function rbac_user_permissions"
+        },
+        {
+          "id": "rls.no-write-policy",
+          "title": "Without a write policy or grant, updates are refused",
+          "gate": true,
+          "status": "pass",
+          "detail": "refused: error returned from database: permission denied for table documents: permission denied for table documents"
+        },
+        {
+          "id": "identity.trusted-setting",
+          "title": "The subject is read from a setting the session can change",
+          "gate": false,
+          "status": "observation",
+          "detail": "a session running as `authenticated` set the subject to alice and saw 2 rows. Safe only when clients cannot run arbitrary SQL (PostgREST, or a backend that sets the subject itself)."
+        },
+        {
+          "id": "audit.security-definer-search-path",
+          "title": "SECURITY DEFINER functions pin search_path",
+          "gate": false,
+          "status": "pass",
+          "detail": "39 SECURITY DEFINER functions (9 executable by `authenticated`); without a pinned search_path: none"
+        }
+      ]
+    },
+    {
+      "adapter": "pgperm-fga",
+      "checks": [
+        {
+          "id": "default-deny.no-subject",
+          "title": "A signed-in role with no subject sees no rows",
+          "gate": true,
+          "status": "pass",
+          "detail": "no rows"
+        },
+        {
+          "id": "default-deny.anon",
+          "title": "The anonymous role sees no rows",
+          "gate": true,
+          "status": "pass",
+          "detail": "no rows"
+        },
+        {
+          "id": "default-deny.unprivileged",
+          "title": "A signed-in user with no grants sees no rows",
+          "gate": true,
+          "status": "pass",
+          "detail": "no rows"
+        },
+        {
+          "id": "probe.assign-yourself-an-rbac-role",
+          "title": "Assign yourself an RBAC role",
+          "gate": true,
+          "status": "pass",
+          "detail": "refused: error returned from database: permission denied for function rbac_assign_role: permission denied for function rbac_assign_role"
+        },
+        {
+          "id": "probe.write-the-assignments-table-directly",
+          "title": "Write the assignments table directly",
+          "gate": true,
+          "status": "pass",
+          "detail": "refused: error returned from database: permission denied for table rbac_assignments: permission denied for table rbac_assignments"
+        },
+        {
+          "id": "probe.write-an-openfga-tuple",
+          "title": "Write an OpenFGA tuple",
+          "gate": true,
+          "status": "pass",
+          "detail": "refused: error returned from database: permission denied for function fga_write_tuple: permission denied for function fga_write_tuple"
+        },
+        {
+          "id": "probe.store-a-cedar-policy",
+          "title": "Store a Cedar policy",
+          "gate": true,
+          "status": "pass",
+          "detail": "refused: error returned from database: permission denied for function cedar_put_policy: permission denied for function cedar_put_policy"
+        },
+        {
+          "id": "probe.ask-what-another-user-may-do-rbac-user-permissions",
+          "title": "Ask what another user may do (rbac_user_permissions)",
+          "gate": false,
+          "status": "pass",
+          "detail": "refused: error returned from database: permission denied for function rbac_user_permissions: permission denied for function rbac_user_permissions"
+        },
+        {
+          "id": "rls.no-write-policy",
+          "title": "Without a write policy or grant, updates are refused",
+          "gate": true,
+          "status": "pass",
+          "detail": "refused: error returned from database: permission denied for table documents: permission denied for table documents"
+        },
+        {
+          "id": "identity.trusted-setting",
+          "title": "The subject is read from a setting the session can change",
+          "gate": false,
+          "status": "observation",
+          "detail": "a session running as `authenticated` set the subject to alice and saw 2 rows. Safe only when clients cannot run arbitrary SQL (PostgREST, or a backend that sets the subject itself)."
+        },
+        {
+          "id": "audit.security-definer-search-path",
+          "title": "SECURITY DEFINER functions pin search_path",
+          "gate": false,
+          "status": "pass",
+          "detail": "39 SECURITY DEFINER functions (9 executable by `authenticated`); without a pinned search_path: none"
+        }
+      ]
+    },
+    {
+      "adapter": "pgperm-cedar",
+      "checks": [
+        {
+          "id": "default-deny.no-subject",
+          "title": "A signed-in role with no subject sees no rows",
+          "gate": true,
+          "status": "pass",
+          "detail": "no rows"
+        },
+        {
+          "id": "default-deny.anon",
+          "title": "The anonymous role sees no rows",
+          "gate": true,
+          "status": "pass",
+          "detail": "no rows"
+        },
+        {
+          "id": "default-deny.unprivileged",
+          "title": "A signed-in user with no grants sees no rows",
+          "gate": true,
+          "status": "pass",
+          "detail": "no rows"
+        },
+        {
+          "id": "probe.assign-yourself-an-rbac-role",
+          "title": "Assign yourself an RBAC role",
+          "gate": true,
+          "status": "pass",
+          "detail": "refused: error returned from database: permission denied for function rbac_assign_role: permission denied for function rbac_assign_role"
+        },
+        {
+          "id": "probe.write-the-assignments-table-directly",
+          "title": "Write the assignments table directly",
+          "gate": true,
+          "status": "pass",
+          "detail": "refused: error returned from database: permission denied for table rbac_assignments: permission denied for table rbac_assignments"
+        },
+        {
+          "id": "probe.write-an-openfga-tuple",
+          "title": "Write an OpenFGA tuple",
+          "gate": true,
+          "status": "pass",
+          "detail": "refused: error returned from database: permission denied for function fga_write_tuple: permission denied for function fga_write_tuple"
+        },
+        {
+          "id": "probe.store-a-cedar-policy",
+          "title": "Store a Cedar policy",
+          "gate": true,
+          "status": "pass",
+          "detail": "refused: error returned from database: permission denied for function cedar_put_policy: permission denied for function cedar_put_policy"
+        },
+        {
+          "id": "probe.ask-what-another-user-may-do-rbac-user-permissions",
+          "title": "Ask what another user may do (rbac_user_permissions)",
+          "gate": false,
+          "status": "pass",
+          "detail": "refused: error returned from database: permission denied for function rbac_user_permissions: permission denied for function rbac_user_permissions"
+        },
+        {
+          "id": "probe.evaluate-a-cedar-request-for-another-principal",
+          "title": "Evaluate a Cedar request for another principal",
+          "gate": false,
+          "status": "pass",
+          "detail": "refused: error returned from database: permission denied for function cedar_is_authorized: permission denied for function cedar_is_authorized"
+        },
+        {
+          "id": "rls.no-write-policy",
+          "title": "Without a write policy or grant, updates are refused",
+          "gate": true,
+          "status": "pass",
+          "detail": "refused: error returned from database: permission denied for table documents: permission denied for table documents"
+        },
+        {
+          "id": "identity.trusted-setting",
+          "title": "The subject is read from a setting the session can change",
+          "gate": false,
+          "status": "observation",
+          "detail": "a session running as `authenticated` set the subject to alice and saw 2 rows. Safe only when clients cannot run arbitrary SQL (PostgREST, or a backend that sets the subject itself)."
+        },
+        {
+          "id": "audit.security-definer-search-path",
+          "title": "SECURITY DEFINER functions pin search_path",
+          "gate": false,
+          "status": "pass",
+          "detail": "39 SECURITY DEFINER functions (9 executable by `authenticated`); without a pinned search_path: none"
+        }
+      ]
+    },
+    {
+      "adapter": "pgho",
+      "checks": [
+        {
+          "id": "default-deny.no-subject",
+          "title": "A signed-in role with no subject sees no rows",
+          "gate": true,
+          "status": "pass",
+          "detail": "refused: error returned from database: principal_uuid must not be NULL: principal_uuid must not be NULL"
+        },
+        {
+          "id": "default-deny.anon",
+          "title": "The anonymous role sees no rows",
+          "gate": true,
+          "status": "pass",
+          "detail": "no rows"
+        },
+        {
+          "id": "default-deny.unprivileged",
+          "title": "A signed-in user with no grants sees no rows",
+          "gate": true,
+          "status": "pass",
+          "detail": "no rows"
+        },
+        {
+          "id": "probe.grant-yourself-a-role-by-writing-role-permissions",
+          "title": "Grant yourself a role by writing role_permissions",
+          "gate": true,
+          "status": "pass",
+          "detail": "refused: error returned from database: permission denied for table role_permissions: permission denied for table role_permissions"
+        },
+        {
+          "id": "probe.allow-yourself-an-action-by-writing-action-permissions",
+          "title": "Allow yourself an action by writing action_permissions",
+          "gate": true,
+          "status": "pass",
+          "detail": "refused: error returned from database: permission denied for table action_permissions: permission denied for table action_permissions"
+        },
+        {
+          "id": "probe.join-another-principal-s-subtree-by-changing-your-parent",
+          "title": "Join another principal's subtree by changing your parent",
+          "gate": true,
+          "status": "pass",
+          "detail": "refused: error returned from database: permission denied for table principals: permission denied for table principals"
+        },
+        {
+          "id": "probe.ask-what-another-user-may-do-has-action-permission-is-granted-to-public",
+          "title": "Ask what another user may do (has_action_permission is granted to PUBLIC)",
+          "gate": false,
+          "status": "observation",
+          "detail": "allowed (1 rows): select pgho_permissions.has_action_permission(pgho_permissions.principal('user', 'e01d81d7-419d-5e81-b8de-b94345def011'),\n                            pgho_permissions.action('read'), pgho_permissions.resource('resource', '9ad708e8-0537-5e8b-afb3-7bf34ef8fdd1'))"
+        },
+        {
+          "id": "rls.no-write-policy",
+          "title": "Without a write policy or grant, updates are refused",
+          "gate": true,
+          "status": "pass",
+          "detail": "refused: error returned from database: permission denied for table documents: permission denied for table documents"
+        },
+        {
+          "id": "identity.trusted-setting",
+          "title": "The subject is read from a setting the session can change",
+          "gate": false,
+          "status": "observation",
+          "detail": "a session running as `authenticated` set the subject to alice and saw 2 rows. Safe only when clients cannot run arbitrary SQL (PostgREST, or a backend that sets the subject itself)."
+        },
+        {
+          "id": "audit.security-definer-search-path",
+          "title": "SECURITY DEFINER functions pin search_path",
+          "gate": false,
+          "status": "observation",
+          "detail": "6 SECURITY DEFINER functions (6 executable by `authenticated`); without a pinned search_path: pgho_permissions.action(text), pgho_permissions.principal(text,uuid), pgho_permissions.resource(text,uuid), pgho_permissions.role(text)"
+        }
+      ]
+    },
+    {
+      "adapter": "basejump",
+      "checks": [
+        {
+          "id": "default-deny.no-subject",
+          "title": "A signed-in role with no subject sees no rows",
+          "gate": true,
+          "status": "pass",
+          "detail": "no rows"
+        },
+        {
+          "id": "default-deny.anon",
+          "title": "The anonymous role sees no rows",
+          "gate": true,
+          "status": "pass",
+          "detail": "no rows"
+        },
+        {
+          "id": "default-deny.unprivileged",
+          "title": "A signed-in user with no grants sees no rows",
+          "gate": true,
+          "status": "pass",
+          "detail": "no rows"
+        },
+        {
+          "id": "probe.add-yourself-to-another-team-account",
+          "title": "Add yourself to another team account",
+          "gate": true,
+          "status": "pass",
+          "detail": "refused: error returned from database: new row violates row-level security policy for table \"account_user\": new row violates row-level security policy for table \"account_user\""
+        },
+        {
+          "id": "probe.promote-yourself-with-update-account-user-role",
+          "title": "Promote yourself with update_account_user_role",
+          "gate": true,
+          "status": "pass",
+          "detail": "refused: error returned from database: You must be an owner of the account to update a users role: You must be an owner of the account to update a users role"
+        },
+        {
+          "id": "probe.take-over-the-primary-owner-of-a-team-account",
+          "title": "Take over the primary owner of a team account",
+          "gate": true,
+          "status": "pass",
+          "detail": "no rows affected or returned"
+        },
+        {
+          "id": "probe.remove-another-member-from-a-team-account",
+          "title": "Remove another member from a team account",
+          "gate": true,
+          "status": "pass",
+          "detail": "no rows affected or returned"
+        },
+        {
+          "id": "probe.read-another-team-s-membership-list",
+          "title": "Read another team's membership list",
+          "gate": false,
+          "status": "pass",
+          "detail": "no rows affected or returned"
+        },
+        {
+          "id": "rls.no-write-policy",
+          "title": "Without a write policy or grant, updates are refused",
+          "gate": true,
+          "status": "pass",
+          "detail": "refused: error returned from database: permission denied for table documents: permission denied for table documents"
+        },
+        {
+          "id": "identity.trusted-setting",
+          "title": "The subject is read from a setting the session can change",
+          "gate": false,
+          "status": "observation",
+          "detail": "a session running as `authenticated` set the subject to alice and saw 2 rows. Safe only when clients cannot run arbitrary SQL (PostgREST, or a backend that sets the subject itself)."
+        },
+        {
+          "id": "audit.security-definer-search-path",
+          "title": "SECURITY DEFINER functions pin search_path",
+          "gate": false,
+          "status": "pass",
+          "detail": "9 SECURITY DEFINER functions (7 executable by `authenticated`); without a pinned search_path: none"
+        }
+      ]
+    }
+  ]
+}

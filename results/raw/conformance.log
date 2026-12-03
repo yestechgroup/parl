@@ -1,0 +1,96 @@
+== native (lab_native)
+   installed in 0.01s
+   scenarios: 28 passed, 0 failed, 0 errors, 2 skipped
+   rls: 9 passed, 0 failed, 0 errors, 0 skipped
+   random: 25 cases, 15603 checks (4301 expected allows), 0 mismatches, 0 errors
+   security Pass [gate] default-deny.no-subject — no rows
+   security Pass [gate] default-deny.anon — no rows
+   security Pass [gate] default-deny.unprivileged — no rows
+   security Pass [gate] probe.grant-yourself-admin-by-writing-the-grants-table — refused: error returned from database: permission denied for table grants: permission denied for table grants
+   security Pass probe.ask-the-explicit-subject-check-about-another-user — refused: error returned from database: permission denied for function check: permission denied for function check
+   security Pass [gate] rls.no-write-policy — refused: error returned from database: permission denied for table documents: permission denied for table documents
+   security Observation identity.trusted-setting — a session running as `authenticated` set the subject to alice and saw 2 rows. Safe only when clients cannot run arbitrary SQL (PostgREST, or a backend that sets the subject itself).
+   security Pass audit.security-definer-search-path — 2 SECURITY DEFINER functions (2 executable by `authenticated`); without a pinned search_path: none
+== pgperm-rbac (lab_pgperm_rbac)
+   installed in 0.11s
+   scenarios: 10 passed, 0 failed, 0 errors, 20 skipped
+   rls: 9 passed, 0 failed, 0 errors, 0 skipped
+   random: 25 cases, 15456 checks (3661 expected allows), 0 mismatches, 0 errors
+   security Pass [gate] default-deny.no-subject — no rows
+   security Pass [gate] default-deny.anon — no rows
+   security Pass [gate] default-deny.unprivileged — no rows
+   security Pass [gate] probe.assign-yourself-an-rbac-role — refused: error returned from database: permission denied for function rbac_assign_role: permission denied for function rbac_assign_role
+   security Pass [gate] probe.write-the-assignments-table-directly — refused: error returned from database: permission denied for table rbac_assignments: permission denied for table rbac_assignments
+   security Pass [gate] probe.write-an-openfga-tuple — refused: error returned from database: permission denied for function fga_write_tuple: permission denied for function fga_write_tuple
+   security Pass [gate] probe.store-a-cedar-policy — refused: error returned from database: permission denied for function cedar_put_policy: permission denied for function cedar_put_policy
+   security Pass probe.ask-what-another-user-may-do-rbac-user-permissions — refused: error returned from database: permission denied for function rbac_user_permissions: permission denied for function rbac_user_permissions
+   security Pass [gate] rls.no-write-policy — refused: error returned from database: permission denied for table documents: permission denied for table documents
+   security Observation identity.trusted-setting — a session running as `authenticated` set the subject to alice and saw 2 rows. Safe only when clients cannot run arbitrary SQL (PostgREST, or a backend that sets the subject itself).
+   security Pass audit.security-definer-search-path — 39 SECURITY DEFINER functions (9 executable by `authenticated`); without a pinned search_path: none
+== pgperm-fga (lab_pgperm_fga)
+   installed in 0.09s
+     ERROR hierarchy.very-deep-chain: step 1: check CheckRequest { user: "alice", action: "read", resource: "n59" }: error returned from database: Authorization Model resolution required too many rewrite rules to be resolved. Try simplifying the Authorization Model.: Authorization Model resolution required too many rewrite rules to be resolved. Try simplifying the Authorization Model.
+   scenarios: 25 passed, 0 failed, 1 errors, 4 skipped
+   rls: 9 passed, 0 failed, 0 errors, 0 skipped
+   random: 25 cases, 15456 checks (3505 expected allows), 0 mismatches, 0 errors
+   security Pass [gate] default-deny.no-subject — no rows
+   security Pass [gate] default-deny.anon — no rows
+   security Pass [gate] default-deny.unprivileged — no rows
+   security Pass [gate] probe.assign-yourself-an-rbac-role — refused: error returned from database: permission denied for function rbac_assign_role: permission denied for function rbac_assign_role
+   security Pass [gate] probe.write-the-assignments-table-directly — refused: error returned from database: permission denied for table rbac_assignments: permission denied for table rbac_assignments
+   security Pass [gate] probe.write-an-openfga-tuple — refused: error returned from database: permission denied for function fga_write_tuple: permission denied for function fga_write_tuple
+   security Pass [gate] probe.store-a-cedar-policy — refused: error returned from database: permission denied for function cedar_put_policy: permission denied for function cedar_put_policy
+   security Pass probe.ask-what-another-user-may-do-rbac-user-permissions — refused: error returned from database: permission denied for function rbac_user_permissions: permission denied for function rbac_user_permissions
+   security Pass [gate] rls.no-write-policy — refused: error returned from database: permission denied for table documents: permission denied for table documents
+   security Observation identity.trusted-setting — a session running as `authenticated` set the subject to alice and saw 2 rows. Safe only when clients cannot run arbitrary SQL (PostgREST, or a backend that sets the subject itself).
+   security Pass audit.security-definer-search-path — 39 SECURITY DEFINER functions (9 executable by `authenticated`); without a pinned search_path: none
+== pgperm-cedar (lab_pgperm_cedar)
+   installed in 0.15s
+   scenarios: 28 passed, 0 failed, 0 errors, 2 skipped
+   rls: 9 passed, 0 failed, 0 errors, 0 skipped
+   random: 25 cases, 15603 checks (4301 expected allows), 0 mismatches, 0 errors
+   security Pass [gate] default-deny.no-subject — no rows
+   security Pass [gate] default-deny.anon — no rows
+   security Pass [gate] default-deny.unprivileged — no rows
+   security Pass [gate] probe.assign-yourself-an-rbac-role — refused: error returned from database: permission denied for function rbac_assign_role: permission denied for function rbac_assign_role
+   security Pass [gate] probe.write-the-assignments-table-directly — refused: error returned from database: permission denied for table rbac_assignments: permission denied for table rbac_assignments
+   security Pass [gate] probe.write-an-openfga-tuple — refused: error returned from database: permission denied for function fga_write_tuple: permission denied for function fga_write_tuple
+   security Pass [gate] probe.store-a-cedar-policy — refused: error returned from database: permission denied for function cedar_put_policy: permission denied for function cedar_put_policy
+   security Pass probe.ask-what-another-user-may-do-rbac-user-permissions — refused: error returned from database: permission denied for function rbac_user_permissions: permission denied for function rbac_user_permissions
+   security Pass probe.evaluate-a-cedar-request-for-another-principal — refused: error returned from database: permission denied for function cedar_is_authorized: permission denied for function cedar_is_authorized
+   security Pass [gate] rls.no-write-policy — refused: error returned from database: permission denied for table documents: permission denied for table documents
+   security Observation identity.trusted-setting — a session running as `authenticated` set the subject to alice and saw 2 rows. Safe only when clients cannot run arbitrary SQL (PostgREST, or a backend that sets the subject itself).
+   security Pass audit.security-definer-search-path — 39 SECURITY DEFINER functions (9 executable by `authenticated`); without a pinned search_path: none
+== pgho (lab_pgho)
+   installed in 0.04s
+   scenarios: 25 passed, 0 failed, 0 errors, 5 skipped
+   rls: 9 passed, 0 failed, 0 errors, 0 skipped
+   random: 25 cases, 16317 checks (3265 expected allows), 0 mismatches, 0 errors
+   security Pass [gate] default-deny.no-subject — refused: error returned from database: principal_uuid must not be NULL: principal_uuid must not be NULL
+   security Pass [gate] default-deny.anon — no rows
+   security Pass [gate] default-deny.unprivileged — no rows
+   security Pass [gate] probe.grant-yourself-a-role-by-writing-role-permissions — refused: error returned from database: permission denied for table role_permissions: permission denied for table role_permissions
+   security Pass [gate] probe.allow-yourself-an-action-by-writing-action-permissions — refused: error returned from database: permission denied for table action_permissions: permission denied for table action_permissions
+   security Pass [gate] probe.join-another-principal-s-subtree-by-changing-your-parent — refused: error returned from database: permission denied for table principals: permission denied for table principals
+   security Observation probe.ask-what-another-user-may-do-has-action-permission-is-granted-to-public — allowed (1 rows): select pgho_permissions.has_action_permission(pgho_permissions.principal('user', 'e01d81d7-419d-5e81-b8de-b94345def011'),
+                            pgho_permissions.action('read'), pgho_permissions.resource('resource', '9ad708e8-0537-5e8b-afb3-7bf34ef8fdd1'))
+   security Pass [gate] rls.no-write-policy — refused: error returned from database: permission denied for table documents: permission denied for table documents
+   security Observation identity.trusted-setting — a session running as `authenticated` set the subject to alice and saw 2 rows. Safe only when clients cannot run arbitrary SQL (PostgREST, or a backend that sets the subject itself).
+   security Observation audit.security-definer-search-path — 6 SECURITY DEFINER functions (6 executable by `authenticated`); without a pinned search_path: pgho_permissions.action(text), pgho_permissions.principal(text,uuid), pgho_permissions.resource(text,uuid), pgho_permissions.role(text)
+== basejump (lab_basejump)
+   installed in 0.04s
+   scenarios: 8 passed, 0 failed, 0 errors, 22 skipped
+   rls: 9 passed, 0 failed, 0 errors, 0 skipped
+   random: 25 cases, 14502 checks (2845 expected allows), 0 mismatches, 0 errors
+   security Pass [gate] default-deny.no-subject — no rows
+   security Pass [gate] default-deny.anon — no rows
+   security Pass [gate] default-deny.unprivileged — no rows
+   security Pass [gate] probe.add-yourself-to-another-team-account — refused: error returned from database: new row violates row-level security policy for table "account_user": new row violates row-level security policy for table "account_user"
+   security Pass [gate] probe.promote-yourself-with-update-account-user-role — refused: error returned from database: You must be an owner of the account to update a users role: You must be an owner of the account to update a users role
+   security Pass [gate] probe.take-over-the-primary-owner-of-a-team-account — no rows affected or returned
+   security Pass [gate] probe.remove-another-member-from-a-team-account — no rows affected or returned
+   security Pass probe.read-another-team-s-membership-list — no rows affected or returned
+   security Pass [gate] rls.no-write-policy — refused: error returned from database: permission denied for table documents: permission denied for table documents
+   security Observation identity.trusted-setting — a session running as `authenticated` set the subject to alice and saw 2 rows. Safe only when clients cannot run arbitrary SQL (PostgREST, or a backend that sets the subject itself).
+   security Pass audit.security-definer-search-path — 9 SECURITY DEFINER functions (7 executable by `authenticated`); without a pinned search_path: none
+wrote ./results/raw/conformance.json

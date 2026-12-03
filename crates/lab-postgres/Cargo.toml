@@ -1,0 +1,18 @@
+[package]
+name = "lab-postgres"
+description = "PostgreSQL connectivity, database lifecycle, the adapter trait and metadata capture"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+async-trait.workspace = true
+lab-core.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true
+tokio.workspace = true
+uuid.workspace = true
+chrono.workspace = true
+log = "0.4"

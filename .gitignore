@@ -1,0 +1,5 @@
+/target
+/upstream/*.sql
+/upstream/*.tmp
+/results/raw/*.scratch.json
+.env

@@ -1,0 +1,32 @@
+[package]
+name = "benchmark-runner"
+description = "The `lab` command: install, conformance, security, benchmarks and reports"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "lab"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+hdrhistogram.workspace = true
+lab-core.workspace = true
+lab-postgres.workspace = true
+adapter-native.workspace = true
+adapter-pg-permissions.workspace = true
+adapter-pgho-permissions.workspace = true
+adapter-basejump.workspace = true
+scenario-suite.workspace = true
+report-generator.workspace = true
+rand.workspace = true
+rand_chacha.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true
+tokio.workspace = true
+futures = "0.3"
+chrono.workspace = true

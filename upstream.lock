@@ -1,0 +1,11 @@
+# Pinned upstream sources. Fetched by scripts/fetch-upstream.sh into upstream/ (gitignored).
+# None of the three upstream SQL files is vendored: pg-extensions and pgho_permissions ship no
+# licence file, so the lab downloads them at a pinned commit and verifies a SHA-256 instead.
+#
+# name|repository|commit|path|sha256
+pg_permissions|kiwicopple/pg-extensions|7d7a14db1992025eed5cc5882a18494e678e33af|pg_permissions/pg_permissions--0.1.0.sql|e07107aa801412ce83400c3a1fad752fddd6535fb1727720ed59cf045adb3865
+pgho_permissions|asghonim/pgho_permissions|077ab341aade6e33fc7c60eee0297cdb37b67ed2|pgho_permissions--0.0.18.sql|676e98058bc1938d31a47efe3018332f82d7e5fcb5c0c10dddaaedf44e879641
+basejump-setup|usebasejump/basejump|7a1f95ccef74eb2e638d5e4233b66b6cbbe175e6|supabase/migrations/20240414161707_basejump-setup.sql|02e84edf920f82c5a3ee1e82f1a22762d949e3bc4b3820d435702c49b56582ee
+basejump-accounts|usebasejump/basejump|7a1f95ccef74eb2e638d5e4233b66b6cbbe175e6|supabase/migrations/20240414161947_basejump-accounts.sql|2ada83b5a1653872ac916be9ff02c49496c3617353ce8f58e4b029d5bdec0fae
+basejump-invitations|usebasejump/basejump|7a1f95ccef74eb2e638d5e4233b66b6cbbe175e6|supabase/migrations/20240414162100_basejump-invitations.sql|65a3827dea34e1f5c04fd9086e126263c4713748e564b7180dc40be9100c0beb
+basejump-billing|usebasejump/basejump|7a1f95ccef74eb2e638d5e4233b66b6cbbe175e6|supabase/migrations/20240414162131_basejump-billing.sql|8b2d2c2e55fa3fa630c157ca3c5c7ec70ef5c21fc26e0bd59dd8f61e0961dda6

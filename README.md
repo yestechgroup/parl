@@ -1,0 +1,68 @@
+# PostgreSQL Authorization Research Lab
+
+A reproducible Rust lab that compares in-database authorization approaches for PostgreSQL. It runs each one against the same scenarios, the same randomized worlds, the same security probes and the same benchmarks, and checks every answer against a reference oracle.
+
+| Adapter id | What it is | Upstream (pinned in `upstream.lock`) |
+|---|---|---|
+| `native` | Control group: hand-written tables and recursive CTEs, no extension | `migrations/native/schema.sql` |
+| `pgperm-rbac` | [pg_permissions](https://github.com/kiwicopple/pg-extensions) RBAC API (`rbac_*`) | kiwicopple/pg-extensions @ `7d7a14d` (0.1.0) |
+| `pgperm-fga` | pg_permissions OpenFGA-compatible API (`fga_*`) | same |
+| `pgperm-cedar` | pg_permissions Cedar API (`cedar_*`) | same |
+| `pgho` | [pgho_permissions](https://github.com/asghonim/pgho_permissions) | asghonim/pgho_permissions @ `077ab34` (0.0.18) |
+| `basejump` | [Basejump](https://github.com/usebasejump/basejump) accounts and memberships | usebasejump/basejump @ `7a1f95c` |
+
+The projects solve different problems. Basejump is a SaaS account system with a thin role layer, pgho is a hierarchical permission store, and pg_permissions is a policy engine with three models. The lab does not force them into one shape. Each adapter declares which capabilities it supports natively, by emulation, or not at all, and a scenario only runs on adapters that declare what it needs. Results are reported per capability and per question, not only as one overall rank.
+
+**Results:** [`results/reports/summary.md`](results/reports/summary.md) (tables), `results/reports/charts.html` (interactive charts, open it in a browser), and [`docs/findings.md`](docs/findings.md) (interpretation).
+
+## Quick start
+
+Requirements: Docker with Compose, Rust 1.97 (`rust-toolchain.toml` installs it), `curl` and `sha256sum`.
+
+```sh
+scripts/fetch-upstream.sh          # download upstream SQL at the pinned commits, verify SHA-256
+docker compose up -d postgres      # PostgreSQL 17, pinned by digest, pg_stat_statements on
+cargo build --release
+./target/release/lab adapters      # capability declarations
+./target/release/lab conformance   # scenarios, random conformance, RLS conformance, security gate
+./target/release/lab bench         # performance experiments (about an hour with defaults)
+./target/release/lab report        # results/raw/*.json -> results/processed/*.csv, results/reports/
+```
+
+`--adapter <id>` (repeatable) restricts any command. `lab bench --help` lists the knobs: datasets, sizes, concurrency levels, duration, warm-up, experiments and depths. The database URL comes from `LAB_DATABASE_URL`, default `postgres://postgres:postgres@localhost:5432/postgres`. Each adapter gets its own database, `lab_<id>`, which is dropped and recreated per run.
+
+You can also run everything inside Compose: `docker compose --profile runner run --rm lab conformance`.
+
+Tests that need no database: `cargo test` (oracle unit and property tests, scenario self-checks against the oracle, generator invariants).
+
+## Layout
+
+```
+crates/
+  lab-core/                 model, capabilities, reference oracle, scenarios DSL, generators, result types
+  lab-postgres/             Adapter trait, connection and database helpers, Supabase shim, metadata
+  adapter-native/           control group
+  adapter-pg-permissions/   rbac, fga and cedar adapters (one crate, three ids)
+  adapter-pgho-permissions/
+  adapter-basejump/
+  scenario-suite/           30 named scenarios, random conformance, RLS conformance, security gate
+  benchmark-runner/         the `lab` CLI and the performance experiments
+  report-generator/         CSV, Markdown summary, Plotly charts, weighted assessment
+migrations/                 Supabase compatibility shim, native control schema
+docker/                     PostgreSQL configuration, runner image
+docs/                       architecture, methodology, capability matrix, security model, findings, judgement.json
+results/raw|processed|reports
+upstream.lock               pinned upstream commits and checksums
+```
+
+## Documentation
+
+- [Architecture](docs/architecture.md): components, the adapter contract, data flow.
+- [Methodology](docs/methodology.md): environment, correctness, performance, scoring, threats to validity.
+- [Capability matrix](docs/capability-matrix.md): what each project supports and how the lab maps it.
+- [Security model](docs/security-model.md): the gate, the probes and the observations.
+- [Findings](docs/findings.md): what the numbers say, recommendations, and the next research steps.
+
+## Licences
+
+The lab's own code is in this repository. Upstream SQL is **not** vendored: pg-extensions and pgho_permissions ship no licence file. `scripts/fetch-upstream.sh` downloads the exact pinned files from GitHub at run time and verifies their checksums.
