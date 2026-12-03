@@ -28,3 +28,24 @@
    pgperm-cedar   checks c=4        2026 ops/s  p50    1444µs  p99    20575µs  wrong 0 errors 0
    pgperm-cedar   checks c=16       2298 ops/s  p50    3967µs  p99    47775µs  wrong 0 errors 0
    pgperm-cedar   rls    c=1       497.5 req/s  p50    1974µs  p99     3313µs  wrong 0 errors 0
+   pgperm-cedar   rls    c=16     1991.4 req/s  p50    6459µs  p99    32927µs  wrong 0 errors 0
+   pgperm-cedar   mutation.grant         p50    1664µs  p99     5971µs  errors 0
+   pgperm-cedar   mutation.revoke        p50    1436µs  p99     5011µs  errors 0
+   pgho           loaded in 0.1s, database 9.8 MB
+   pgho           checks c=1        1944 ops/s  p50     453µs  p99      966µs  wrong 0 errors 0
+   pgho           checks c=4        3648 ops/s  p50     902µs  p99     6843µs  wrong 0 errors 0
+   pgho           checks c=16       4594 ops/s  p50    2051µs  p99    38047µs  wrong 0 errors 0
+   pgho           rls    c=1        34.8 req/s  p50   25599µs  p99    53951µs  wrong 0 errors 0
+   pgho           rls    c=16       67.2 req/s  p50  219903µs  p99   405759µs  wrong 0 errors 0
+   pgho           mutation.grant         p50    2005µs  p99     4759µs  errors 0
+   pgho           mutation.revoke        p50    4447µs  p99     7299µs  errors 0
+   basejump       loaded in 0.1s, database 8.8 MB
+   basejump       checks c=1        2515 ops/s  p50     364µs  p99      834µs  wrong 0 errors 0
+   basejump       checks c=4        5793 ops/s  p50     627µs  p99     1682µs  wrong 0 errors 0
+   basejump       checks c=16       9290 ops/s  p50    1088µs  p99    21503µs  wrong 0 errors 0
+   basejump       rls    c=1       802.0 req/s  p50    1108µs  p99     2195µs  wrong 0 errors 0
+   basejump       rls    c=16     3214.6 req/s  p50    4199µs  p99    18431µs  wrong 0 errors 0
+   basejump       mutation.grant         p50     602µs  p99     1642µs  errors 0
+   basejump       mutation.revoke        p50     516µs  p99     1221µs  errors 0
+== dataset tenant-rbac-100t-10000u-100000r: 10000 users, 0 teams, 100000 resources, 10991 grants, 0 denies
+   native         loaded in 1.3s, database 21.6 MB
