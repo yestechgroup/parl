@@ -1,0 +1,227 @@
+{
+  "metadata": {
+    "started_at": "2026-12-04T00:32:44.378132776+00:00",
+    "lab_git_commit": "530bf8f8038e",
+    "postgres_version": "PostgreSQL 17.12 (Debian 17.12-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit",
+    "settings": {
+      "effective_cache_size": "2GB",
+      "fsync": "off",
+      "full_page_writes": "off",
+      "jit": "off",
+      "max_connections": "200",
+      "random_page_cost": "1.1",
+      "server_version": "17.12 (Debian 17.12-1.pgdg12+1)",
+      "shared_buffers": "1GB",
+      "shared_preload_libraries": "pg_stat_statements",
+      "synchronous_commit": "off",
+      "track_io_timing": "on",
+      "work_mem": "16MB"
+    },
+    "upstream": {
+      "basejump-accounts": "usebasejump/basejump@7a1f95ccef74 (supabase/migrations/20240414161947_basejump-accounts.sql)",
+      "basejump-billing": "usebasejump/basejump@7a1f95ccef74 (supabase/migrations/20240414162131_basejump-billing.sql)",
+      "basejump-invitations": "usebasejump/basejump@7a1f95ccef74 (supabase/migrations/20240414162100_basejump-invitations.sql)",
+      "basejump-setup": "usebasejump/basejump@7a1f95ccef74 (supabase/migrations/20240414161707_basejump-setup.sql)",
+      "pg_permissions": "kiwicopple/pg-extensions@7d7a14db1992 (pg_permissions/pg_permissions--0.1.0.sql)",
+      "pgho_permissions": "asghonim/pgho_permissions@077ab341aade (pgho_permissions--0.0.18.sql)"
+    },
+    "host_cpus": 4,
+    "notes": [
+      "duration 8s, warm-up 2s, concurrency [1, 4, 16], sample 20000 requests; client and server share the host"
+    ]
+  },
+  "results": [
+    {
+      "experiment": "load",
+      "adapter": "pgperm-rbac",
+      "dataset": "tenant-rbac-100t-10000u-100000r",
+      "param_name": "resources",
+      "param": 100000.0,
+      "duration_s": 4.490960573,
+      "ops": 1,
+      "errors": 0,
+      "wrong": 0,
+      "throughput": 0.0,
+      "latency": {
+        "p50_us": 0.0,
+        "p90_us": 0.0,
+        "p95_us": 0.0,
+        "p99_us": 0.0,
+        "max_us": 0.0,
+        "mean_us": 0.0
+      },
+      "extra": {
+        "db_mb": 21.389839,
+        "load_s": 4.490960573
+      }
+    },
+    {
+      "experiment": "checks",
+      "adapter": "pgperm-rbac",
+      "dataset": "tenant-rbac-100t-10000u-100000r",
+      "param_name": "concurrency",
+      "param": 1.0,
+      "duration_s": 8.0,
+      "ops": 47014,
+      "errors": 0,
+      "wrong": 0,
+      "throughput": 5876.75,
+      "latency": {
+        "p50_us": 151.0,
+        "p90_us": 219.0,
+        "p95_us": 273.0,
+        "p99_us": 476.0,
+        "max_us": 6747.0,
+        "mean_us": 169.51305993959227
+      },
+      "extra": {
+        "allow_share": 0.36465,
+        "server_ms_per_call": 0.023551987756882244,
+        "shared_blks_hit_per_call": 8.6900608432966,
+        "shared_blks_read_per_call": 0.0
+      }
+    },
+    {
+      "experiment": "checks",
+      "adapter": "pgperm-rbac",
+      "dataset": "tenant-rbac-100t-10000u-100000r",
+      "param_name": "concurrency",
+      "param": 4.0,
+      "duration_s": 8.0,
+      "ops": 138585,
+      "errors": 0,
+      "wrong": 0,
+      "throughput": 17323.125,
+      "latency": {
+        "p50_us": 211.0,
+        "p90_us": 329.0,
+        "p95_us": 377.0,
+        "p99_us": 520.0,
+        "max_us": 16703.0,
+        "mean_us": 230.21357289749966
+      },
+      "extra": {
+        "allow_share": 0.36465,
+        "server_ms_per_call": 0.0307524293585002,
+        "shared_blks_hit_per_call": 8.692406562301427,
+        "shared_blks_read_per_call": 0.0
+      }
+    },
+    {
+      "experiment": "checks",
+      "adapter": "pgperm-rbac",
+      "dataset": "tenant-rbac-100t-10000u-100000r",
+      "param_name": "concurrency",
+      "param": 16.0,
+      "duration_s": 8.0,
+      "ops": 213667,
+      "errors": 0,
+      "wrong": 0,
+      "throughput": 26708.375,
+      "latency": {
+        "p50_us": 489.0,
+        "p90_us": 994.0,
+        "p95_us": 1275.0,
+        "p99_us": 2271.0,
+        "max_us": 50079.0,
+        "mean_us": 598.2659699438851
+      },
+      "extra": {
+        "allow_share": 0.36465,
+        "server_ms_per_call": 0.06957111702002136,
+        "shared_blks_hit_per_call": 8.518468523745245,
+        "shared_blks_read_per_call": 0.0
+      }
+    },
+    {
+      "experiment": "rls",
+      "adapter": "pgperm-rbac",
+      "dataset": "tenant-rbac-100t-10000u-100000r",
+      "param_name": "concurrency",
+      "param": 1.0,
+      "duration_s": 8.0,
+      "ops": 9426,
+      "errors": 0,
+      "wrong": 0,
+      "throughput": 1178.25,
+      "latency": {
+        "p50_us": 806.0,
+        "p90_us": 1051.0,
+        "p95_us": 1150.0,
+        "p99_us": 1520.0,
+        "max_us": 7947.0,
+        "mean_us": 847.845427540845
+      },
+      "extra": {
+        "avg_visible_rows": 1100.0,
+        "table_rows": 100000.0
+      }
+    },
+    {
+      "experiment": "rls",
+      "adapter": "pgperm-rbac",
+      "dataset": "tenant-rbac-100t-10000u-100000r",
+      "param_name": "concurrency",
+      "param": 16.0,
+      "duration_s": 8.0,
+      "ops": 52218,
+      "errors": 0,
+      "wrong": 0,
+      "throughput": 6527.25,
+      "latency": {
+        "p50_us": 2255.0,
+        "p90_us": 3557.0,
+        "p95_us": 4127.0,
+        "p99_us": 6275.0,
+        "max_us": 28015.0,
+        "mean_us": 2450.5843387337645
+      },
+      "extra": {
+        "avg_visible_rows": 1100.0,
+        "table_rows": 100000.0
+      }
+    },
+    {
+      "experiment": "mutation.grant",
+      "adapter": "pgperm-rbac",
+      "dataset": "tenant-rbac-100t-10000u-100000r",
+      "param_name": "ops",
+      "param": 196.0,
+      "duration_s": 0.0,
+      "ops": 196,
+      "errors": 0,
+      "wrong": 0,
+      "throughput": 0.0,
+      "latency": {
+        "p50_us": 397.0,
+        "p90_us": 532.0,
+        "p95_us": 865.0,
+        "p99_us": 976.0,
+        "max_us": 1360.0,
+        "mean_us": 435.0510204081632
+      },
+      "extra": {}
+    },
+    {
+      "experiment": "mutation.revoke",
+      "adapter": "pgperm-rbac",
+      "dataset": "tenant-rbac-100t-10000u-100000r",
+      "param_name": "ops",
+      "param": 196.0,
+      "duration_s": 0.0,
+      "ops": 196,
+      "errors": 0,
+      "wrong": 0,
+      "throughput": 0.0,
+      "latency": {
+        "p50_us": 352.0,
+        "p90_us": 469.0,
+        "p95_us": 655.0,
+        "p99_us": 764.0,
+        "max_us": 782.0,
+        "mean_us": 375.3622448979593
+      },
+      "extra": {}
+    }
+  ]
+}
