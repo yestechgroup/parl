@@ -43,6 +43,8 @@ pub struct Oracle<'w> {
     tenant_grants: HashMap<&'w str, Vec<&'w Grant>>,
     resource_grants: HashMap<&'w str, Vec<&'w Grant>>,
     denies_by_resource: HashMap<&'w str, Vec<&'w Deny>>,
+    users: HashMap<&'w str, &'w User>,
+    resources: HashMap<&'w str, &'w Resource>,
 }
 
 impl<'w> Oracle<'w> {
@@ -79,6 +81,8 @@ impl<'w> Oracle<'w> {
             tenant_grants,
             resource_grants,
             denies_by_resource,
+            users: world.users.iter().map(|u| (u.id.as_str(), u)).collect(),
+            resources: world.resources.iter().map(|r| (r.id.as_str(), r)).collect(),
         }
     }
 
@@ -138,8 +142,8 @@ impl<'w> Oracle<'w> {
     }
 
     fn abac_allows(&self, req: &CheckRequest) -> Option<&'w AbacRule> {
-        let user = self.world.user(&req.user)?;
-        let res = self.world.resource(&req.resource)?;
+        let user = *self.users.get(req.user.as_str())?;
+        let res = *self.resources.get(req.resource.as_str())?;
         self.world.abac.iter().find(|rule| match rule {
             AbacRule::DepartmentClearance { action } => {
                 action == &req.action
@@ -153,7 +157,7 @@ impl<'w> Oracle<'w> {
         if !self.resource_parent.contains_key(req.resource.as_str()) {
             return (Decision::Deny, Reason::NoApplicableRule);
         }
-        let Some(user) = self.world.users.iter().find(|u| u.id == req.user) else {
+        let Some(user) = self.users.get(req.user.as_str()).copied() else {
             return (Decision::Deny, Reason::NoApplicableRule);
         };
         let principals = self.principal_chain(user.id.as_str());
