@@ -1,0 +1,7 @@
+== dataset hierarchy-100t-10000u-100000r: 10000 users, 400 teams, 100000 resources, 20398 grants, 300 denies
+   native         loaded in 3.0s, database 33.6 MB
+   native         checks c=1        1097 ops/s  p50     874µs  p99     1357µs  wrong 0 errors 0
+   native         checks c=4        2261 ops/s  p50    1130µs  p99    26511µs  wrong 0 errors 0
+   native         checks c=16       2135 ops/s  p50    4099µs  p99    50303µs  wrong 0 errors 0
+   native         rls    c=1        76.8 req/s  p50   12791µs  p99    19279µs  wrong 0 errors 0
+   native         rls    c=16      159.4 req/s  p50  100031µs  p99   191871µs  wrong 0 errors 0
