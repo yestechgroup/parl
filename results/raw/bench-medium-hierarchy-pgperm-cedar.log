@@ -1,0 +1,11 @@
+== dataset hierarchy-100t-10000u-100000r: 10000 users, 400 teams, 100000 resources, 20398 grants, 300 denies
+   pgperm-cedar   loaded in 33.0s, database 97.0 MB
+   pgperm-cedar   checks c=1        1082 ops/s  p50     844µs  p99     1779µs  wrong 0 errors 0
+   pgperm-cedar   checks c=4        2595 ops/s  p50    1007µs  p99    22687µs  wrong 0 errors 0
+   pgperm-cedar   checks c=16       2381 ops/s  p50    3665µs  p99    49087µs  wrong 0 errors 0
+   pgperm-cedar   rls    c=1       210.9 req/s  p50    4491µs  p99     7615µs  wrong 0 errors 0
+   pgperm-cedar   rls    c=16      458.0 req/s  p50   23119µs  p99    87423µs  wrong 0 errors 0
+   pgperm-cedar   mutation.grant         p50    1678µs  p99     4615µs  errors 0
+   pgperm-cedar   mutation.revoke        p50   25279µs  p99    37247µs  errors 0
+   pgperm-cedar   mutation.reparent      p50    1946µs  p99     5075µs  errors 0
+wrote ./results/raw/bench-medium-hierarchy-pgperm-cedar.json
