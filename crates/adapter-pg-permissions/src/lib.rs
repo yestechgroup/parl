@@ -325,7 +325,7 @@ impl PgPermissions {
     }
 
     async fn cedar_unlink(&self, pool: &PgPool, id: String) -> Result<()> {
-        let exists: bool = sqlx::query_scalar("select exists (select 1 from permissions.cedar_policies() where policy_id = $1)")
+        let exists: bool = sqlx::query_scalar("select exists (select 1 from permissions.cedar_policies c where c.policy_id = $1)")
             .bind(&id)
             .fetch_one(pool)
             .await?;

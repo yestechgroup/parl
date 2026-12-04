@@ -61,8 +61,9 @@ fn resource(t: &Target) -> (&'static str, Uuid) {
     }
 }
 
-const P: &str = "pgho_permissions.principal($1, $2)";
-const R: &str = "pgho_permissions.resource($3, $4)";
+// Scalar subqueries, so the lookups run once per statement and the id columns stay indexable.
+const P: &str = "(select pgho_permissions.principal($1, $2))";
+const R: &str = "(select pgho_permissions.resource($3, $4))";
 
 impl PghoPermissions {
     async fn grant(&self, pool: &PgPool, g: &Grant) -> Result<()> {
@@ -357,7 +358,7 @@ impl Adapter for PghoPermissions {
                 let mut tx = pool.begin().await?;
                 sqlx::query(&format!(
                     "delete from pgho_permissions.role_permissions
-                     where principal_id = {P} and resource_id = {R} and role_id = pgho_permissions.role($5)"
+                     where principal_id = {P} and resource_id = {R} and role_id = (select pgho_permissions.role($5))"
                 ))
                 .bind(pt)
                 .bind(pu)
@@ -393,7 +394,7 @@ impl Adapter for PghoPermissions {
                 let mut tx = pool.begin().await?;
                 sqlx::query(&format!(
                     "delete from pgho_permissions.action_permissions
-                     where principal_id = {P} and resource_id = {R} and action_id = pgho_permissions.action($5) and access = 'DENY'"
+                     where principal_id = {P} and resource_id = {R} and action_id = (select pgho_permissions.action($5)) and access = 'DENY'"
                 ))
                 .bind(pt)
                 .bind(pu)
