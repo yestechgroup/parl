@@ -343,51 +343,51 @@ p50 latency; E = the check returned an error.
 |---|---|---|---:|---:|---:|---:|---|
 | hierarchy-100t-10000u-100000r | `native` | grant | 200 | 465 µs | 1152 µs | 0 |  |
 | hierarchy-100t-10000u-100000r | `pgperm-fga` | grant | 200 | 968 µs | 3539 µs | 0 |  |
-| hierarchy-100t-10000u-100000r | `pgperm-cedar` | grant | 200 | 1678 µs | 4615 µs | 0 |  |
-| hierarchy-100t-10000u-100000r | `pgho` | grant | 200 | 2010 µs | 6955 µs | 0 |  |
+| hierarchy-100t-10000u-100000r | `pgperm-cedar` | grant | 200 | 1302 µs | 2555 µs | 0 |  |
+| hierarchy-100t-10000u-100000r | `pgho` | grant | 200 | 975 µs | 2529 µs | 0 |  |
 | hierarchy-100t-10000u-100000r | `native` | reparent | 40 | 1053 µs | 2251 µs | 0 | avg subtree 110 resources; wrong after moves: 0 |
 | hierarchy-100t-10000u-100000r | `pgperm-fga` | reparent | 40 | 2657 µs | 5023 µs | 0 | avg subtree 110 resources; wrong after moves: 0 |
-| hierarchy-100t-10000u-100000r | `pgperm-cedar` | reparent | 40 | 1946 µs | 5075 µs | 0 | avg subtree 110 resources; wrong after moves: 0 |
-| hierarchy-100t-10000u-100000r | `pgho` | reparent | 40 | 5119 µs | 9415 µs | 0 | avg subtree 110 resources; wrong after moves: 0 |
+| hierarchy-100t-10000u-100000r | `pgperm-cedar` | reparent | 40 | 2137 µs | 5971 µs | 0 | avg subtree 110 resources; wrong after moves: 0 |
+| hierarchy-100t-10000u-100000r | `pgho` | reparent | 40 | 3727 µs | 5099 µs | 0 | avg subtree 110 resources; wrong after moves: 0 |
 | hierarchy-100t-10000u-100000r | `native` | revoke | 200 | 443 µs | 781 µs | 0 |  |
 | hierarchy-100t-10000u-100000r | `pgperm-fga` | revoke | 200 | 1041 µs | 3103 µs | 0 |  |
-| hierarchy-100t-10000u-100000r | `pgperm-cedar` | revoke | 200 | 25.3 ms | 37.2 ms | 0 |  |
-| hierarchy-100t-10000u-100000r | `pgho` | revoke | 200 | 336.6 ms | 439.3 ms | 0 |  |
+| hierarchy-100t-10000u-100000r | `pgperm-cedar` | revoke | 200 | 831 µs | 1742 µs | 0 |  |
+| hierarchy-100t-10000u-100000r | `pgho` | revoke | 200 | 846 µs | 1661 µs | 0 |  |
 | hierarchy-10t-100u-1000r | `native` | grant | 200 | 355 µs | 634 µs | 0 |  |
 | hierarchy-10t-100u-1000r | `pgperm-fga` | grant | 200 | 1254 µs | 4923 µs | 0 |  |
-| hierarchy-10t-100u-1000r | `pgperm-cedar` | grant | 200 | 1914 µs | 5387 µs | 0 |  |
-| hierarchy-10t-100u-1000r | `pgho` | grant | 200 | 1597 µs | 4487 µs | 0 |  |
+| hierarchy-10t-100u-1000r | `pgperm-cedar` | grant | 200 | 1202 µs | 1791 µs | 0 |  |
+| hierarchy-10t-100u-1000r | `pgho` | grant | 200 | 1116 µs | 2335 µs | 0 |  |
 | hierarchy-10t-100u-1000r | `native` | reparent | 20 | 813 µs | 1073 µs | 0 | avg subtree 10 resources; wrong after moves: 0 |
 | hierarchy-10t-100u-1000r | `pgperm-fga` | reparent | 20 | 4359 µs | 6603 µs | 0 | avg subtree 10 resources; wrong after moves: 0 |
-| hierarchy-10t-100u-1000r | `pgperm-cedar` | reparent | 20 | 6747 µs | 9143 µs | 0 | avg subtree 10 resources; wrong after moves: 0 |
-| hierarchy-10t-100u-1000r | `pgho` | reparent | 20 | 2385 µs | 4343 µs | 0 | avg subtree 10 resources; wrong after moves: 0 |
+| hierarchy-10t-100u-1000r | `pgperm-cedar` | reparent | 20 | 2001 µs | 7415 µs | 0 | avg subtree 10 resources; wrong after moves: 0 |
+| hierarchy-10t-100u-1000r | `pgho` | reparent | 20 | 955 µs | 2067 µs | 0 | avg subtree 10 resources; wrong after moves: 0 |
 | hierarchy-10t-100u-1000r | `native` | revoke | 200 | 346 µs | 722 µs | 0 |  |
 | hierarchy-10t-100u-1000r | `pgperm-fga` | revoke | 200 | 1416 µs | 3527 µs | 0 |  |
-| hierarchy-10t-100u-1000r | `pgperm-cedar` | revoke | 200 | 1588 µs | 4631 µs | 0 |  |
-| hierarchy-10t-100u-1000r | `pgho` | revoke | 200 | 6579 µs | 11.3 ms | 0 |  |
+| hierarchy-10t-100u-1000r | `pgperm-cedar` | revoke | 200 | 849 µs | 1929 µs | 0 |  |
+| hierarchy-10t-100u-1000r | `pgho` | revoke | 200 | 1054 µs | 1806 µs | 0 |  |
 | tenant-rbac-100t-10000u-100000r | `native` | grant | 200 | 418 µs | 804 µs | 0 |  |
 | tenant-rbac-100t-10000u-100000r | `pgperm-rbac` | grant | 196 | 397 µs | 976 µs | 0 |  |
 | tenant-rbac-100t-10000u-100000r | `pgperm-fga` | grant | 200 | 1240 µs | 4291 µs | 0 |  |
-| tenant-rbac-100t-10000u-100000r | `pgperm-cedar` | grant | 200 | 1745 µs | 4263 µs | 0 |  |
-| tenant-rbac-100t-10000u-100000r | `pgho` | grant | 200 | 1881 µs | 5487 µs | 0 |  |
+| tenant-rbac-100t-10000u-100000r | `pgperm-cedar` | grant | 200 | 1011 µs | 1878 µs | 0 |  |
+| tenant-rbac-100t-10000u-100000r | `pgho` | grant | 200 | 1049 µs | 3911 µs | 0 |  |
 | tenant-rbac-100t-10000u-100000r | `basejump` | grant | 196 | 485 µs | 1638 µs | 0 |  |
 | tenant-rbac-100t-10000u-100000r | `native` | revoke | 200 | 417 µs | 898 µs | 0 |  |
 | tenant-rbac-100t-10000u-100000r | `pgperm-rbac` | revoke | 196 | 352 µs | 764 µs | 0 |  |
 | tenant-rbac-100t-10000u-100000r | `pgperm-fga` | revoke | 200 | 1307 µs | 3031 µs | 0 |  |
-| tenant-rbac-100t-10000u-100000r | `pgperm-cedar` | revoke | 200 | 10.5 ms | 16.8 ms | 0 |  |
-| tenant-rbac-100t-10000u-100000r | `pgho` | revoke | 200 | 173.8 ms | 241.4 ms | 0 |  |
+| tenant-rbac-100t-10000u-100000r | `pgperm-cedar` | revoke | 200 | 691 µs | 1787 µs | 0 |  |
+| tenant-rbac-100t-10000u-100000r | `pgho` | revoke | 200 | 933 µs | 2077 µs | 0 |  |
 | tenant-rbac-100t-10000u-100000r | `basejump` | revoke | 196 | 371 µs | 786 µs | 0 |  |
 | tenant-rbac-10t-100u-1000r | `native` | grant | 200 | 379 µs | 1059 µs | 0 |  |
 | tenant-rbac-10t-100u-1000r | `pgperm-rbac` | grant | 183 | 681 µs | 1552 µs | 0 |  |
 | tenant-rbac-10t-100u-1000r | `pgperm-fga` | grant | 200 | 1221 µs | 3997 µs | 0 |  |
-| tenant-rbac-10t-100u-1000r | `pgperm-cedar` | grant | 200 | 1671 µs | 5383 µs | 0 |  |
-| tenant-rbac-10t-100u-1000r | `pgho` | grant | 200 | 1680 µs | 3897 µs | 0 |  |
+| tenant-rbac-10t-100u-1000r | `pgperm-cedar` | grant | 200 | 1394 µs | 3727 µs | 0 |  |
+| tenant-rbac-10t-100u-1000r | `pgho` | grant | 200 | 1218 µs | 13.2 ms | 0 |  |
 | tenant-rbac-10t-100u-1000r | `basejump` | grant | 183 | 387 µs | 1314 µs | 0 |  |
 | tenant-rbac-10t-100u-1000r | `native` | revoke | 200 | 375 µs | 770 µs | 0 |  |
 | tenant-rbac-10t-100u-1000r | `pgperm-rbac` | revoke | 183 | 603 µs | 1215 µs | 0 |  |
 | tenant-rbac-10t-100u-1000r | `pgperm-fga` | revoke | 200 | 1344 µs | 3237 µs | 0 |  |
-| tenant-rbac-10t-100u-1000r | `pgperm-cedar` | revoke | 200 | 1261 µs | 3967 µs | 0 |  |
-| tenant-rbac-10t-100u-1000r | `pgho` | revoke | 200 | 3961 µs | 7243 µs | 0 |  |
+| tenant-rbac-10t-100u-1000r | `pgperm-cedar` | revoke | 200 | 1008 µs | 5707 µs | 0 |  |
+| tenant-rbac-10t-100u-1000r | `pgho` | revoke | 200 | 1066 µs | 3283 µs | 0 |  |
 | tenant-rbac-10t-100u-1000r | `basejump` | revoke | 183 | 331 µs | 1821 µs | 0 |  |
 
 ## Assessment

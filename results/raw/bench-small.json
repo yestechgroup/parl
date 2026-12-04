@@ -758,48 +758,6 @@
       }
     },
     {
-      "experiment": "mutation.grant",
-      "adapter": "pgperm-cedar",
-      "dataset": "tenant-rbac-10t-100u-1000r",
-      "param_name": "ops",
-      "param": 200.0,
-      "duration_s": 0.0,
-      "ops": 200,
-      "errors": 0,
-      "wrong": 0,
-      "throughput": 0.0,
-      "latency": {
-        "p50_us": 1671.0,
-        "p90_us": 2265.0,
-        "p95_us": 3975.0,
-        "p99_us": 5383.0,
-        "max_us": 7991.0,
-        "mean_us": 1910.2300000000005
-      },
-      "extra": {}
-    },
-    {
-      "experiment": "mutation.revoke",
-      "adapter": "pgperm-cedar",
-      "dataset": "tenant-rbac-10t-100u-1000r",
-      "param_name": "ops",
-      "param": 200.0,
-      "duration_s": 0.0,
-      "ops": 200,
-      "errors": 0,
-      "wrong": 0,
-      "throughput": 0.0,
-      "latency": {
-        "p50_us": 1261.0,
-        "p90_us": 1626.0,
-        "p95_us": 1926.0,
-        "p99_us": 3967.0,
-        "max_us": 6039.0,
-        "mean_us": 1359.275
-      },
-      "extra": {}
-    },
-    {
       "experiment": "load",
       "adapter": "pgho",
       "dataset": "tenant-rbac-10t-100u-1000r",
@@ -948,48 +906,6 @@
         "avg_visible_rows": 109.0,
         "table_rows": 1000.0
       }
-    },
-    {
-      "experiment": "mutation.grant",
-      "adapter": "pgho",
-      "dataset": "tenant-rbac-10t-100u-1000r",
-      "param_name": "ops",
-      "param": 200.0,
-      "duration_s": 0.0,
-      "ops": 200,
-      "errors": 0,
-      "wrong": 0,
-      "throughput": 0.0,
-      "latency": {
-        "p50_us": 1680.0,
-        "p90_us": 2129.0,
-        "p95_us": 3261.0,
-        "p99_us": 3897.0,
-        "max_us": 5591.0,
-        "mean_us": 1828.8200000000002
-      },
-      "extra": {}
-    },
-    {
-      "experiment": "mutation.revoke",
-      "adapter": "pgho",
-      "dataset": "tenant-rbac-10t-100u-1000r",
-      "param_name": "ops",
-      "param": 200.0,
-      "duration_s": 0.0,
-      "ops": 200,
-      "errors": 0,
-      "wrong": 0,
-      "throughput": 0.0,
-      "latency": {
-        "p50_us": 3961.0,
-        "p90_us": 5303.0,
-        "p95_us": 5587.0,
-        "p99_us": 7243.0,
-        "max_us": 7991.0,
-        "mean_us": 4196.954999999999
-      },
-      "extra": {}
     },
     {
       "experiment": "load",
@@ -1764,71 +1680,6 @@
       }
     },
     {
-      "experiment": "mutation.grant",
-      "adapter": "pgperm-cedar",
-      "dataset": "hierarchy-10t-100u-1000r",
-      "param_name": "ops",
-      "param": 200.0,
-      "duration_s": 0.0,
-      "ops": 200,
-      "errors": 0,
-      "wrong": 0,
-      "throughput": 0.0,
-      "latency": {
-        "p50_us": 1914.0,
-        "p90_us": 2733.0,
-        "p95_us": 4271.0,
-        "p99_us": 5387.0,
-        "max_us": 5567.0,
-        "mean_us": 2115.370000000001
-      },
-      "extra": {}
-    },
-    {
-      "experiment": "mutation.revoke",
-      "adapter": "pgperm-cedar",
-      "dataset": "hierarchy-10t-100u-1000r",
-      "param_name": "ops",
-      "param": 200.0,
-      "duration_s": 0.0,
-      "ops": 200,
-      "errors": 0,
-      "wrong": 0,
-      "throughput": 0.0,
-      "latency": {
-        "p50_us": 1588.0,
-        "p90_us": 2093.0,
-        "p95_us": 2399.0,
-        "p99_us": 4631.0,
-        "max_us": 5683.0,
-        "mean_us": 1688.92
-      },
-      "extra": {}
-    },
-    {
-      "experiment": "mutation.reparent",
-      "adapter": "pgperm-cedar",
-      "dataset": "hierarchy-10t-100u-1000r",
-      "param_name": "subtree_size",
-      "param": 9.6,
-      "duration_s": 0.0,
-      "ops": 20,
-      "errors": 0,
-      "wrong": 0,
-      "throughput": 0.0,
-      "latency": {
-        "p50_us": 6747.0,
-        "p90_us": 8303.0,
-        "p95_us": 8823.0,
-        "p99_us": 9143.0,
-        "max_us": 9143.0,
-        "mean_us": 6576.75
-      },
-      "extra": {
-        "avg_subtree_resources": 9.6
-      }
-    },
-    {
       "experiment": "load",
       "adapter": "pgho",
       "dataset": "hierarchy-10t-100u-1000r",
@@ -1976,71 +1827,6 @@
       "extra": {
         "avg_visible_rows": 100.0,
         "table_rows": 1000.0
-      }
-    },
-    {
-      "experiment": "mutation.grant",
-      "adapter": "pgho",
-      "dataset": "hierarchy-10t-100u-1000r",
-      "param_name": "ops",
-      "param": 200.0,
-      "duration_s": 0.0,
-      "ops": 200,
-      "errors": 0,
-      "wrong": 0,
-      "throughput": 0.0,
-      "latency": {
-        "p50_us": 1597.0,
-        "p90_us": 2575.0,
-        "p95_us": 3797.0,
-        "p99_us": 4487.0,
-        "max_us": 5227.0,
-        "mean_us": 1805.8749999999993
-      },
-      "extra": {}
-    },
-    {
-      "experiment": "mutation.revoke",
-      "adapter": "pgho",
-      "dataset": "hierarchy-10t-100u-1000r",
-      "param_name": "ops",
-      "param": 200.0,
-      "duration_s": 0.0,
-      "ops": 200,
-      "errors": 0,
-      "wrong": 0,
-      "throughput": 0.0,
-      "latency": {
-        "p50_us": 6579.0,
-        "p90_us": 9159.0,
-        "p95_us": 10151.0,
-        "p99_us": 11327.0,
-        "max_us": 41535.0,
-        "mean_us": 7282.229999999999
-      },
-      "extra": {}
-    },
-    {
-      "experiment": "mutation.reparent",
-      "adapter": "pgho",
-      "dataset": "hierarchy-10t-100u-1000r",
-      "param_name": "subtree_size",
-      "param": 9.6,
-      "duration_s": 0.0,
-      "ops": 20,
-      "errors": 0,
-      "wrong": 0,
-      "throughput": 0.0,
-      "latency": {
-        "p50_us": 2385.0,
-        "p90_us": 2735.0,
-        "p95_us": 2793.0,
-        "p99_us": 4343.0,
-        "max_us": 4343.0,
-        "mean_us": 2461.2499999999995
-      },
-      "extra": {
-        "avg_subtree_resources": 9.6
       }
     },
     {

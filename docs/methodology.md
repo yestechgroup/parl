@@ -59,7 +59,7 @@ See [security-model.md](security-model.md). Failing any gate check removes an ad
 - `tenant-rbac`: flat documents per tenant. Each user holds one role (viewer, editor or admin, weighted 3:2:1) in their own tenant, and about 10% of users are also viewers in a second tenant. It runs on every adapter.
 - `hierarchy`: per tenant, 39 folders three levels deep with branching factor 3, and documents placed in random leaf folders. Each tenant has a root team (viewer on the tenant) with child teams (editor on a top-level folder, with a write deny on one subfolder), and every user has two direct document grants. It runs only on adapters that declare teams, resource hierarchy and explicit deny.
 
-The published run uses `small` and `medium`. `large` is defined but was not run for this report.
+The published run uses `small` and `medium`. `large` is defined but was not run for this report. Medium runs were made one adapter and dataset at a time with `scripts/bench-pieces.sh`, which is resumable, because container restarts interrupted longer runs. Each piece has its own `results/raw/bench-medium-<dataset>-<adapter>.json`. Cedar and pgho mutations were measured again (`bench-*-mutations-*.json`) after two adapter-side query fixes; their earlier mutation rows were removed from the other files (see findings, Mutations).
 
 ### One round trip per check
 

@@ -63,7 +63,20 @@ At medium size, both pgperm-fga and pgho needed about 2.5 s per request at one c
 
 ### Mutations
 
-MUTATIONS_PLACEHOLDER
+Median latency on the medium datasets, one mutation per transaction:
+
+| Adapter | grant | revoke | move a subtree (avg 110 resources) |
+|---|---:|---:|---:|
+| native | 0.42–0.47 ms | 0.42–0.44 ms | 1.1 ms |
+| pgperm-rbac | 0.40 ms | 0.35 ms | – |
+| pgperm-fga | 0.97–1.24 ms | 1.04–1.31 ms | 2.7 ms |
+| pgperm-cedar | 1.01–1.30 ms | 0.69–0.83 ms | 2.1 ms |
+| pgho | 0.98–1.05 ms | 0.85–0.93 ms | 3.7 ms |
+| basejump | 0.49 ms | 0.37 ms | – |
+
+- Every write costs about a millisecond or less, so the choice of engine doesn't matter for write latency at this scale.
+- Moving a 110-resource subtree costs a few milliseconds everywhere. pgho maintains its closure table in triggers and is the slowest here, but only by about 2 ms. After each move, a 500-check sample agreed with the oracle on every adapter.
+- **The adapter is an easy place to lose performance.** The first measurements showed pgho revokes at 337 ms and Cedar revokes at 25 ms. Both costs came from the lab's adapters, not the projects. The pgho adapter called lookup functions inside `WHERE` clauses, so `action_permissions` was scanned. The Cedar adapter checked whether a link existed by listing every policy. Rewriting those queries brought both under 1 ms with unchanged conformance. Teams integrating pgho should expect to write this kind of glue themselves: role-to-action expansion and revocation bookkeeping are left to the application.
 
 ### Load
 
@@ -71,7 +84,7 @@ Loading 100,000 resources through each project's API took 1–33 s. Cedar was th
 
 ## 4. Assessment and recommendations
 
-The weighted totals from the plan are printed at the end of `summary.md`. Three of the six categories are judgements (in `docs/judgement.json`, with a rationale for each). Because the projects solve different problems, the more useful output is **which project to pick for which question**:
+The weighted totals from the plan are printed at the end of `summary.md`. Three of the six categories are judgements (in `docs/judgement.json`, with a rationale for each). With the measured scores and these judgements, the order is: **pgperm-cedar 8.2**, pgperm-rbac 7.8, native 7.0, basejump 6.8, pgperm-fga 6.5, pgho 6.1. pgperm-fga and pgho score 0 on performance, because the score is measured on medium-size RLS reads, where both time out. Their direct checks are competitive. Because the projects solve different problems, the more useful output is **which project to pick for which question**:
 
 | If you need… | Pick | Why |
 |---|---|---|

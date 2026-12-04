@@ -180,48 +180,6 @@
         "avg_visible_rows": 1100.0,
         "table_rows": 100000.0
       }
-    },
-    {
-      "experiment": "mutation.grant",
-      "adapter": "pgperm-cedar",
-      "dataset": "tenant-rbac-100t-10000u-100000r",
-      "param_name": "ops",
-      "param": 200.0,
-      "duration_s": 0.0,
-      "ops": 200,
-      "errors": 0,
-      "wrong": 0,
-      "throughput": 0.0,
-      "latency": {
-        "p50_us": 1745.0,
-        "p90_us": 2651.0,
-        "p95_us": 3693.0,
-        "p99_us": 4263.0,
-        "max_us": 7735.0,
-        "mean_us": 1937.9450000000004
-      },
-      "extra": {}
-    },
-    {
-      "experiment": "mutation.revoke",
-      "adapter": "pgperm-cedar",
-      "dataset": "tenant-rbac-100t-10000u-100000r",
-      "param_name": "ops",
-      "param": 200.0,
-      "duration_s": 0.0,
-      "ops": 200,
-      "errors": 0,
-      "wrong": 0,
-      "throughput": 0.0,
-      "latency": {
-        "p50_us": 10511.0,
-        "p90_us": 14983.0,
-        "p95_us": 16039.0,
-        "p99_us": 16815.0,
-        "max_us": 34047.0,
-        "mean_us": 11297.659999999989
-      },
-      "extra": {}
     }
   ]
 }
