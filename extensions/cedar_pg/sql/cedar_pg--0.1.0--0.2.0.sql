@@ -160,15 +160,15 @@ create function cedar.entity_edges_inserted() returns trigger
 language plpgsql security definer set search_path = pg_catalog, pg_temp
 set plan_cache_mode = force_generic_plan set jit = off as $$
 begin
-    -- (A count, not EXISTS: the planner would expect an early match and pick a nested loop.)
-    if (select count(*)
-          from new_edges n
-          join (select e.parent as node from new_edges e
+    -- (INTERSECT, not a join: the plan is generic, with no row estimate for new_edges, and a
+    -- join would be a nested loop, quadratic in the batch.)
+    if exists (select n.child from new_edges n
+               intersect
+               (select e.parent from new_edges e
                 union all
                 select a.ancestor
                   from new_edges e,
-                       lateral (select a.ancestor from cedar.entity_ancestors a where a.entity = e.parent offset 0) a
-               ) up on up.node = n.child) > 0 then
+                       lateral (select a.ancestor from cedar.entity_ancestors a where a.entity = e.parent offset 0) a)) then
         perform cedar.refresh_entity_ancestors(array(select distinct child from new_edges));
     else
         insert into cedar.entity_ancestors (entity, ancestor)
