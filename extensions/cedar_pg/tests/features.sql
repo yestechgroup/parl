@@ -217,6 +217,7 @@ end $$;
 -- ------------------------------------------------------------------------------------------
 -- A policy on the schema's action group: only the schema knows Action::"read" is in it.
 select cedar.put_policy('readish', 'permit (principal == User::"bob", action in Action::"readish", resource == Document::"d1");') \g /dev/null
+select cedar.put_policy('readish-alice', 'permit (principal == User::"alice", action in Action::"readish", resource == Document::"d2");') \g /dev/null
 do $$
 begin
   assert current_setting('cedar.validate_requests') = 'off';
@@ -224,6 +225,10 @@ begin
   assert cedar.is_authorized('User::"bob"', 'Action::"read"', 'Document::"d1"') -> 'reasons' = '["bob-f1"]';
   assert cedar.is_authorized('Folder::"f1"', 'Action::"read"', 'Document::"d1"') = '{"decision": "deny", "reasons": [], "errors": []}';
   assert cedar.authorize('User::"alice"', 'Action::"read"', 'Document::"d1"', '{"mfa": "yes"}');
+  assert (select array_agg(r) from cedar.list_resources('User::"alice"', 'Action::"read"', 'Document', '{"mfa": "yes"}') r)
+         = array['d1'];
+  assert (select array_agg(r order by r) from cedar.list_resources('User::"bob"', 'Action::"read"', 'Document', '{"mfa": "yes"}') r)
+         = array['d1', 'd2'];
 
   perform set_config('cedar.validate_requests', 'on', true);
   -- The schema's action groups apply.
@@ -239,6 +244,17 @@ begin
          like 'request does not conform to the active schema%';
   assert cedar.is_authorized('User::"alice"', 'Action::"delete"', 'Document::"d1"') -> 'errors' ->> 0
          like 'request does not conform to the active schema: %Action::"delete"%';
+  -- Listing checks the same: the action groups apply, and nothing is listed for a request
+  -- that does not conform (it was listed with validation off, and d2 only through the group).
+  assert (select array_agg(r order by r) from cedar.list_resources('User::"alice"', 'Action::"read"', 'Document') r)
+         = array['d1', 'd2'];
+  assert (select array_agg(r order by r) from cedar.list_resources('User::"bob"', 'Action::"read"', 'Document') r)
+         = array['d1', 'd2'];
+  assert (select count(*) from cedar.list_resources('User::"alice"', 'Action::"read"', 'Document', '{"mfa": "yes"}')) = 0;
+  assert (select count(*) from cedar.list_resources('User::"bob"', 'Action::"read"', 'Document', '{"mfa": "yes"}')) = 0;
+  assert (select count(*) from cedar.list_resources('Folder::"f1"', 'Action::"read"', 'Document')) = 0;
+  assert (select count(*) from cedar.list_resources('User::"bob"', 'Action::"delete"', 'Document')) = 0;
+  assert (select count(*) from cedar.list_resources('User::"bob"', 'Action::"read"', 'Group')) = 0;
   -- *_current goes through the same path.
   perform set_config('cedar.principal', 'Folder::"f1"', true);
   assert cedar.is_authorized_current('Action::"read"', 'Document::"d1"') ->> 'decision' = 'deny';
@@ -254,6 +270,7 @@ begin
   assert not cedar.authorize('User::"alice"', 'Action::"read"', 'Document::"d1"', '{"mfa": "yes"}');
 end $$;
 select cedar.delete_policy('readish') \g /dev/null
+select cedar.delete_policy('readish-alice') \g /dev/null
 
 -- ------------------------------------------------------------------------------------------
 -- Request recording
