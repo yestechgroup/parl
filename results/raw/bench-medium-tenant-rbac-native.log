@@ -4,3 +4,7 @@
    native         checks c=4        2224 ops/s  p50    1185µs  p99    25167µs  wrong 0 errors 0
    native         checks c=16       2090 ops/s  p50    4111µs  p99    50463µs  wrong 0 errors 0
    native         rls    c=1        82.4 req/s  p50   11583µs  p99    19343µs  wrong 0 errors 0
+   native         rls    c=16      183.6 req/s  p50   92351µs  p99   179071µs  wrong 0 errors 0
+   native         mutation.grant         p50     418µs  p99      804µs  errors 0
+   native         mutation.revoke        p50     417µs  p99      898µs  errors 0
+wrote ./results/raw/bench-medium-tenant-rbac-native.json
