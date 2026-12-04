@@ -313,50 +313,190 @@ impl Cache {
     }
 }
 
-/// Stored entities reachable upwards from `seeds`: (Cedar entity JSON list, parent map).
-fn load_entities(seeds: &[String]) -> (Vec<Value>, HashMap<String, Vec<String>>) {
-    let parents = crate::graph::ancestry(seeds);
-    let uids: Vec<String> = parents.keys().cloned().collect();
-    let mut json_entities = Vec::with_capacity(uids.len());
-    for (uid, attrs) in crate::graph::attributes(&uids) {
-        let u = parse_uid(&uid);
-        let attrs = if attrs.is_object() { attrs } else { json!({}) };
-        let ps = parents.get(&uid).map(Vec::as_slice).unwrap_or(&[]);
-        json_entities.push(json!({
-            "uid": uid_json(&u),
-            "attrs": attrs,
-            "parents": ps.iter().map(|p| uid_json(&parse_uid(p))).collect::<Vec<_>>(),
-        }));
+/// The entities a request reads, loaded in two steps. First the seeds (principal, action,
+/// resources) with their attributes and, from `cedar.entity_ancestors`, all their ancestors: that
+/// is enough to slice the policies. Then, once the policy set is known, the ancestors that the
+/// evaluation can reach as values.
+///
+/// Cedar reads an entity's data (attributes, ancestors) only when the entity is a value: one of
+/// the seeds, an entity literal or template slot value in a policy, or an entity reference in the
+/// context or in the attributes of an entity that is read. Every other ancestor of a seed only
+/// matters on the right of an `in`, and the right of an `in` is itself always such a value. So an
+/// ancestor is loaded only when it is referenced, and each loaded entity is given to Cedar with,
+/// as parents, those of its ancestors that can be values. That gives the same decisions as
+/// loading every ancestor (which the 0.1.0 schema still does), without Cedar computing the
+/// transitive closure of a whole chain on every request.
+struct Graph {
+    nodes: HashMap<String, crate::graph::Node>,
+    /// Every ancestor of the seeds is loaded (0.1.0 schema, or a cycle somewhere in the store).
+    complete: bool,
+}
+
+impl Graph {
+    fn load(seeds: &[String]) -> Graph {
+        let mut uniq: Vec<String> = seeds.to_vec();
+        uniq.sort_unstable();
+        uniq.dedup();
+        let Some((nodes, cyclic)) = crate::graph::closure_nodes(&uniq) else {
+            return Graph { nodes: crate::graph::legacy_nodes(&uniq).into_iter().collect(), complete: true };
+        };
+        let mut g = Graph { nodes: nodes.into_iter().collect(), complete: false };
+        if cyclic {
+            // Load everything, so that Cedar sees (and rejects) a cycle exactly where it would
+            // with every ancestor loaded.
+            let rest: HashSet<String> =
+                g.nodes.values().flat_map(|n| n.parents.iter()).filter(|u| !g.nodes.contains_key(*u)).cloned().collect();
+            g.add(rest.into_iter().collect());
+            g.complete = true;
+        }
+        g
     }
-    (json_entities, parents)
+
+    fn add(&mut self, uids: Vec<String>) {
+        if uids.is_empty() {
+            return;
+        }
+        let (nodes, _) = crate::graph::closure_nodes(&uids).unwrap_or_else(|| error!("cedar_pg: entity graph changed"));
+        self.nodes.extend(nodes);
+    }
+
+    /// The entity itself and all of its ancestors.
+    fn ancestors(&self, uid: &EntityUid) -> HashSet<EntityUid> {
+        let mut out = HashSet::new();
+        let mut seen = HashSet::new();
+        let mut queue = VecDeque::from([uid.to_string()]);
+        while let Some(u) = queue.pop_front() {
+            if !seen.insert(u.clone()) {
+                continue;
+            }
+            if let Ok(parsed) = EntityUid::from_str(&u) {
+                out.insert(parsed);
+            }
+            if let Some(n) = self.nodes.get(&u) {
+                queue.extend(n.parents.iter().cloned());
+            }
+        }
+        out
+    }
+
+    /// The Cedar entity store for evaluating against `set` with context `ctx`.
+    fn entities(mut self, set: &PolicySet, ctx: &Value) -> Entities {
+        if !self.complete {
+            // Every entity that can be a value during evaluation, other than the seeds.
+            let mut wanted: HashSet<String> = HashSet::new();
+            for p in set.policies() {
+                wanted.extend(p.entity_literals().iter().map(|u| u.to_string()));
+                wanted.extend(p.template_links().into_iter().flat_map(|l| l.into_values()).map(|u| u.to_string()));
+            }
+            entity_refs(ctx, &mut wanted);
+            let mut scanned: HashSet<String> = HashSet::new();
+            loop {
+                for (uid, n) in &self.nodes {
+                    if scanned.insert(uid.clone()) {
+                        if let Some(attrs) = &n.attrs {
+                            entity_refs(attrs, &mut wanted);
+                        }
+                    }
+                }
+                let reachable: HashSet<&String> = self.nodes.values().flat_map(|n| n.parents.iter()).collect();
+                let need: Vec<String> =
+                    wanted.iter().filter(|u| reachable.contains(u) && !self.nodes.contains_key(*u)).cloned().collect();
+                if need.is_empty() {
+                    break;
+                }
+                self.add(need);
+            }
+            // The right of an `in` is always in `wanted` or loaded; other ancestors can go.
+            wanted.extend(self.nodes.keys().cloned());
+            for n in self.nodes.values_mut() {
+                n.parents.retain(|p| wanted.contains(p));
+            }
+        }
+        let mut json_entities = Vec::with_capacity(self.nodes.len());
+        for (uid, n) in self.nodes {
+            let Some(attrs) = n.attrs else { continue };
+            let attrs = if attrs.is_object() { attrs } else { json!({}) };
+            json_entities.push(json!({
+                "uid": stored_uid_json(&uid),
+                "attrs": attrs,
+                "parents": n.parents.iter().map(|p| stored_uid_json(p)).collect::<Vec<_>>(),
+            }));
+        }
+        Entities::from_json_value(Value::Array(json_entities), None)
+            .unwrap_or_else(|e| error!("cedar_pg: stored entities are invalid: {e}"))
+    }
+}
+
+/// Add every entity reference in a Cedar JSON value (`{"__entity": {"type": T, "id": I}}`, and
+/// for good measure any `{"type": T, "id": I}` record) to `out`, as uids.
+fn entity_refs(v: &Value, out: &mut HashSet<String>) {
+    match v {
+        Value::Array(items) => items.iter().for_each(|i| entity_refs(i, out)),
+        Value::Object(m) => {
+            let as_uid = |r: &Value| EntityUid::from_json(r.clone()).ok().map(|u| u.to_string());
+            if let Some(u) = m.get("__entity").and_then(as_uid) {
+                out.insert(u);
+            } else if m.len() == 2 && m.contains_key("type") && m.contains_key("id") {
+                if let Some(u) = as_uid(v) {
+                    out.insert(u);
+                }
+            }
+            m.values().for_each(|i| entity_refs(i, out));
+        }
+        _ => {}
+    }
+}
+
+/// `uid_json` for a uid as the extension stores it, without running Cedar's parser: a stored uid
+/// is in the canonical form `Type::"id"`, with the id escaped as Rust's `escape_debug` does
+/// (Cedar's `Display`). Cedar still checks the type name when it reads the JSON. Anything
+/// unexpected goes through the parser.
+fn stored_uid_json(s: &str) -> Value {
+    fn unescape(esc: &str) -> Option<String> {
+        let mut out = String::with_capacity(esc.len());
+        let mut chars = esc.chars();
+        while let Some(c) = chars.next() {
+            if c == '"' {
+                return None;
+            }
+            if c != '\\' {
+                out.push(c);
+                continue;
+            }
+            out.push(match chars.next()? {
+                't' => '\t',
+                'r' => '\r',
+                'n' => '\n',
+                '0' => '\0',
+                '\\' => '\\',
+                '"' => '"',
+                '\'' => '\'',
+                'u' => {
+                    let rest = chars.as_str();
+                    let end = rest.find('}')?;
+                    let hex = rest.strip_prefix('{')?.get(..end - 1)?;
+                    let c = char::from_u32(u32::from_str_radix(hex, 16).ok()?)?;
+                    chars = rest[end + 1..].chars();
+                    c
+                }
+                _ => return None,
+            });
+        }
+        Some(out)
+    }
+    let fast = s.split_once("::\"").and_then(|(t, rest)| {
+        let id = unescape(rest.strip_suffix('"')?)?;
+        let plain = !t.is_empty() && t.split("::").all(|p| {
+            p.chars().next().is_some_and(|c| c.is_ascii_alphabetic() || c == '_')
+                && p.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+        });
+        plain.then(|| json!({"type": t, "id": id}))
+    });
+    fast.unwrap_or_else(|| uid_json(&parse_uid(s)))
 }
 
 pub fn uid_json(u: &EntityUid) -> Value {
     json!({"type": u.type_name().to_string(), "id": u.id().unescaped()})
-}
-
-/// The entity itself and all of its ancestors.
-fn ancestors(uid: &EntityUid, parents: &HashMap<String, Vec<String>>) -> HashSet<EntityUid> {
-    let mut out = HashSet::new();
-    let mut seen = HashSet::new();
-    let mut queue = VecDeque::from([uid.to_string()]);
-    while let Some(u) = queue.pop_front() {
-        if !seen.insert(u.clone()) {
-            continue;
-        }
-        if let Ok(parsed) = EntityUid::from_str(&u) {
-            out.insert(parsed);
-        }
-        if let Some(ps) = parents.get(&u) {
-            queue.extend(ps.iter().cloned());
-        }
-    }
-    out
-}
-
-fn entities_from(json_entities: Vec<Value>) -> Entities {
-    Entities::from_json_value(Value::Array(json_entities), None)
-        .unwrap_or_else(|e| error!("cedar_pg: stored entities are invalid: {e}"))
 }
 
 fn context_from(ctx: Value) -> Context {
@@ -375,12 +515,12 @@ struct Evaluated {
 fn evaluate(principal: &str, action: &str, resource: &str, ctx: Value) -> Evaluated {
     let (p, a, r) = (parse_uid(principal), parse_uid(action), parse_uid(resource));
     let cache = cache();
-    let (json_entities, parents) = load_entities(&[p.to_string(), a.to_string(), r.to_string()]);
-    let p_anc = ancestors(&p, &parents);
-    let a_anc = ancestors(&a, &parents);
+    let graph = Graph::load(&[p.to_string(), a.to_string(), r.to_string()]);
+    let p_anc = graph.ancestors(&p);
+    let a_anc = graph.ancestors(&a);
     let slice = cache.slice(&p, &p_anc, &a, &a_anc);
     let set = cache.policy_set(&slice);
-    let entities = entities_from(json_entities);
+    let entities = graph.entities(&set, &ctx);
     let request = Request::new(p, a, r, context_from(ctx), None)
         .unwrap_or_else(|e| error!("cedar_pg: invalid request: {e}"));
     let response = Authorizer::new().is_authorized(&request, &set, &entities);
@@ -432,9 +572,10 @@ fn list_inner(principal: &str, action: &str, resource_type: &str, ctx: Value) ->
         unreachable!()
     });
     let cache = cache();
-    let (json_entities, parents) = load_entities(&[p.to_string(), a.to_string()]);
-    let p_anc = ancestors(&p, &parents);
-    let a_anc = ancestors(&a, &parents);
+    let graph = Graph::load(&[p.to_string(), a.to_string()]);
+    let p_anc = graph.ancestors(&p);
+    let a_anc = graph.ancestors(&a);
+    drop(graph);
     let slice = cache.slice(&p, &p_anc, &a, &a_anc);
 
     // Candidate roots from permits, and the scope of forbids.
@@ -481,69 +622,55 @@ fn list_inner(principal: &str, action: &str, resource_type: &str, ctx: Value) ->
         return vec![];
     }
 
-    // Candidates: (reached through an unconditional permit).
-    let fast_roots: Vec<String> = in_roots.iter().zip(&in_fast).filter(|(_, f)| **f).map(|(r, _)| r.clone()).collect();
-    let slow_roots: Vec<String> = in_roots.iter().zip(&in_fast).filter(|(_, f)| !**f).map(|(r, _)| r.clone()).collect();
-    let mut cand: HashMap<String, bool> = HashMap::new();
-    for u in crate::graph::descendants(&fast_roots) {
-        cand.insert(u, true);
-    }
-    for u in crate::graph::descendants(&slow_roots) {
-        cand.entry(u).or_insert(false);
-    }
-    for (u, f) in eq_roots.iter().zip(&eq_fast) {
-        let e = cand.entry(u.clone()).or_insert(*f);
-        *e |= *f;
-    }
-    // Roots (and == targets) need not be stored; descendants always are (edges are only written
-    // with their child entity). Only stored entities are listed.
-    let unstored: Vec<String> = {
-        let roots: Vec<String> = in_roots.iter().chain(eq_roots.iter()).cloned().collect();
-        let stored = crate::graph::existing(&roots);
-        roots.into_iter().filter(|r| !stored.contains(r)).collect()
+    // Candidates, by id: entities of the resource type, each with whether an unconditional permit
+    // reaches it. Only stored entities are listed; roots and `==` targets need not be stored.
+    let rt = rtype.to_string();
+    let split = |roots: &[String], fast: &[bool], want: bool| -> Vec<String> {
+        roots.iter().zip(fast).filter(|(_, f)| **f == want).map(|(r, _)| r.clone()).collect()
     };
-    for r in unstored {
-        cand.remove(&r);
+    let mut cand: HashMap<String, bool> = HashMap::new();
+    for id in crate::graph::descendant_ids(&split(&in_roots, &in_fast, true), &rt) {
+        cand.insert(id, true);
+    }
+    for id in crate::graph::stored_ids(&split(&eq_roots, &eq_fast, true), &rt) {
+        cand.insert(id, true);
+    }
+    for id in crate::graph::descendant_ids(&split(&in_roots, &in_fast, false), &rt) {
+        cand.entry(id).or_insert(false);
+    }
+    for id in crate::graph::stored_ids(&split(&eq_roots, &eq_fast, false), &rt) {
+        cand.entry(id).or_insert(false);
     }
     if scan {
-        for u in crate::graph::of_type(&rtype.to_string()) {
-            let e = cand.entry(u).or_insert(scan_fast);
+        for id in crate::graph::of_type(&rt) {
+            let e = cand.entry(id).or_insert(scan_fast);
             *e |= scan_fast;
         }
     }
-    let forbidden: HashSet<String> = if forbid_all || forbid_in.is_empty() {
-        forbid_eq.iter().cloned().collect()
+    // With a forbid on every resource, every candidate is evaluated anyway.
+    let forbidden: HashSet<String> = if forbid_all {
+        HashSet::new()
     } else {
-        let mut f = crate::graph::descendants(&forbid_in);
-        f.extend(forbid_eq.iter().cloned());
+        let mut f: HashSet<String> = crate::graph::descendant_ids(&forbid_in, &rt).into_iter().collect();
+        f.extend(crate::graph::stored_ids(&forbid_eq, &rt));
         f
     };
-    let mut candidates: Vec<(String, bool, bool)> = Vec::with_capacity(cand.len());
-    for (uid, fast) in cand {
-        let forbidden_scope = forbidden.contains(&uid);
-        candidates.push((uid, fast, forbidden_scope));
-    }
 
     let mut allowed: Vec<String> = Vec::new();
     let mut to_evaluate: Vec<EntityUid> = Vec::new();
-    for (uid, fast, forbidden_scope) in candidates {
-        let u = parse_uid(&uid);
-        if u.type_name() != &rtype {
-            continue;
-        }
-        if fast && !forbidden_scope && !forbid_all {
-            allowed.push(u.id().unescaped().to_string());
+    for (id, fast) in cand {
+        if fast && !forbid_all && !forbidden.contains(&id) {
+            allowed.push(id);
         } else {
-            to_evaluate.push(u);
+            to_evaluate.push(EntityUid::from_type_name_and_id(rtype.clone(), cedar::EntityId::new(&id)));
         }
     }
 
     if !to_evaluate.is_empty() {
         let mut seeds: Vec<String> = vec![p.to_string(), a.to_string()];
         seeds.extend(to_evaluate.iter().map(|u| u.to_string()));
-        let (json_entities, _) = load_entities(&seeds);
-        let entities = entities_from(json_entities);
         let set = cache.policy_set(&slice);
+        let entities = Graph::load(&seeds).entities(&set, &ctx);
         let authorizer = Authorizer::new();
         let context = context_from(ctx);
         for r in to_evaluate {
@@ -555,7 +682,6 @@ fn list_inner(principal: &str, action: &str, resource_type: &str, ctx: Value) ->
             }
         }
     }
-    drop(json_entities);
     allowed.sort();
     allowed
 }
@@ -621,7 +747,16 @@ fn put_entities(entities: JsonB) -> i64 {
     }
     let n = uids.len() as i64;
     Spi::connect_mut(|c| {
-        c.update("delete from cedar.entity_parents where child = any($1)", None, &[uids.clone().into()])?;
+        // Only edges that change are written, so that cedar.entity_ancestors (maintained by
+        // triggers on cedar.entity_parents) is recomputed only for entities whose parents change.
+        c.update(
+            "delete from cedar.entity_parents p
+              where p.child = any ($1)
+                and not exists (select from unnest($2::text[], $3::text[]) as n (child, parent)
+                                 where n.child = p.child and n.parent = p.parent)",
+            None,
+            &[uids.clone().into(), edge_child.clone().into(), edge_parent.clone().into()],
+        )?;
         c.update(
             "insert into cedar.entities (uid, type, attrs)
              select * from unnest($1::text[], $2::text[], $3::jsonb[])

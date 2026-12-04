@@ -81,7 +81,42 @@ select pg_temp.check_unchanged('after reencode') \g /dev/null
 -- ------------------------------------------------------------------------------------------
 -- == Batch: graph-perf ==
 -- ------------------------------------------------------------------------------------------
--- (reserved for the graph-perf batch)
+create function pg_temp.closure_exact() returns boolean language sql as $$
+  with recursive w (entity, node) as (
+    select child, parent from cedar.entity_parents
+    union
+    select w.entity, p.parent from w join cedar.entity_parents p on p.child = w.node
+  ), expected as (select entity, node as ancestor from w)
+  select not exists (
+    (select * from expected except select entity, ancestor from cedar.entity_ancestors)
+    union all
+    (select entity, ancestor from cedar.entity_ancestors except select * from expected));
+$$;
+do $$
+begin
+  -- The closure is backfilled from the edges that 0.1.0 stored, and eid from the uids.
+  assert (select count(*) from cedar.entity_ancestors) > (select count(*) from cedar.entity_parents),
+    'closure not backfilled (before.sql stores a hierarchy deeper than one level)';
+  assert pg_temp.closure_exact(), 'backfilled closure differs from the edges';
+  assert not exists (select from cedar.entities where eid is distinct from cedar.uid_id(uid));
+  assert not has_table_privilege('public', 'cedar.entity_ancestors', 'select');
+  assert not has_function_privilege('public', 'cedar.refresh_entity_ancestors(text[])', 'execute');
+end $$;
+-- Decisions are unchanged when read through the closure (check_unchanged runs again at the end),
+-- and the triggers keep it exact through a reparent and back.
+create temp table graph_perf_edges as select * from cedar.entity_parents;
+select cedar.put_entities(jsonb_build_array(jsonb_build_object(
+         'uid', jsonb_build_object('type', cedar.uid_type(child), 'id', cedar.uid_id(child)),
+         'attrs', (select attrs from cedar.entities where uid = child), 'parents', '[]'::jsonb)))
+  from (values ('Folder::"f2"')) c (child) \g /dev/null
+do $$ begin assert pg_temp.closure_exact(), 'closure after a reparent'; end $$;
+insert into cedar.entity_parents select * from graph_perf_edges on conflict do nothing;
+do $$
+begin
+  assert pg_temp.closure_exact(), 'closure after restoring the edges';
+  assert (select count(*) from cedar.entity_parents) = (select count(*) from graph_perf_edges);
+end $$;
+select pg_temp.check_unchanged('graph-perf') \g /dev/null
 
 -- ------------------------------------------------------------------------------------------
 -- == Batch: cache ==
