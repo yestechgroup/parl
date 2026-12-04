@@ -160,4 +160,163 @@ revoke all on table cedar.policy_changes, cedar.policy_changes_horizon from publ
 revoke execute on function cedar.log_policy_changes(), cedar.policy_cache_stats() from public;
 
 -- == Batch: features ==
--- (reserved for the features batch)
+--
+-- Schema enforcement and policy change impact analysis (definitions copied from the `features`
+-- and `storage_and_privileges` blocks in src/lib.rs and from `cargo pgrx schema`). No schema is
+-- active after the update, so nothing is enforced until cedar.activate_schema is called.
+
+alter table cedar.schemas add column active boolean not null default false;
+create unique index schemas_one_active on cedar.schemas ((true)) where active;
+comment on column cedar.schemas.active is 'The schema that policies, links and entities are validated against on write (at most one). Set it with cedar.activate_schema.';
+
+CREATE FUNCTION cedar.enforce_schema(
+	"kind" TEXT,
+	"ids" TEXT[]
+) RETURNS void
+LANGUAGE c
+AS 'MODULE_PATHNAME', 'enforce_schema_wrapper';
+
+CREATE FUNCTION cedar.schema_violations(
+	"schema" cedar.cedar_schema
+) RETURNS TABLE (
+	"kind" TEXT,
+	"id" TEXT,
+	"message" TEXT
+)
+STRICT STABLE
+LANGUAGE c
+AS 'MODULE_PATHNAME', 'schema_violations_wrapper';
+
+CREATE FUNCTION cedar.record_request(
+	"principal" TEXT,
+	"action" TEXT,
+	"resource" TEXT,
+	"context" jsonb DEFAULT '{}'
+) RETURNS void
+STRICT
+LANGUAGE c
+AS 'MODULE_PATHNAME', 'record_request_wrapper';
+
+CREATE FUNCTION cedar.policy_impact(
+	"put_policies" jsonb DEFAULT '{}',
+	"delete_policies" TEXT[] DEFAULT '{}',
+	"put_links" jsonb DEFAULT '[]',
+	"delete_links" TEXT[] DEFAULT '{}',
+	"requests" jsonb DEFAULT NULL
+) RETURNS TABLE (
+	"principal" TEXT,
+	"action" TEXT,
+	"resource" TEXT,
+	"context" jsonb,
+	"before" TEXT,
+	"after" TEXT,
+	"before_reasons" TEXT[],
+	"after_reasons" TEXT[]
+)
+STABLE
+LANGUAGE c
+AS 'MODULE_PATHNAME', 'policy_impact_wrapper';
+
+-- Statement trigger on cedar.policies, cedar.links, cedar.entities and cedar.entity_parents
+-- (TG_ARGV[0] is the kind passed to cedar.enforce_schema), with the transition table new_rows.
+-- While a schema is active, rejects the statement if a row it wrote does not conform.
+create function cedar.check_schema_writes() returns trigger
+language plpgsql set search_path = pg_catalog, pg_temp as $$
+begin
+    if exists (select 1 from cedar.schemas where active) then
+        if tg_argv[0] = 'entity' then
+            perform cedar.enforce_schema('entity', array(select r.uid from new_rows r));
+        elsif tg_argv[0] = 'entity_parent' then
+            perform cedar.enforce_schema('entity_parent', array(select distinct r.child from new_rows r));
+        else
+            perform cedar.enforce_schema(tg_argv[0], array(select r.id from new_rows r));
+        end if;
+    end if;
+    return null;
+end $$;
+
+-- Statement trigger on cedar.schemas: a statement that leaves a schema active (activating one,
+-- or changing the active one) validates the whole store against it and fails if anything does
+-- not conform. SHARE locks keep writers out until the transaction ends, and READ COMMITTED
+-- makes the check see every write committed before the locks were granted.
+create function cedar.check_schema_activation() returns trigger
+language plpgsql set search_path = pg_catalog, pg_temp as $$
+begin
+    if exists (select 1 from new_rows where active) then
+        if current_setting('transaction_isolation') <> 'read committed' then
+            raise exception 'cedar_pg: activate or change the active schema in a READ COMMITTED transaction'
+                using errcode = 'invalid_transaction_state';
+        end if;
+        lock table cedar.policies, cedar.links, cedar.entities, cedar.entity_parents in share mode;
+        perform cedar.enforce_schema('all', null);
+    end if;
+    return null;
+end $$;
+
+-- Make the schema `id` the active one (deactivating any other). Fails, changing nothing, if a
+-- policy, link or entity does not conform to it: see cedar.schema_violations.
+create function cedar.activate_schema(id text) returns void
+language plpgsql set search_path = pg_catalog, pg_temp as $$
+begin
+    if not exists (select 1 from cedar.schemas s where s.id = activate_schema.id) then
+        raise exception 'cedar_pg: no schema %', activate_schema.id using errcode = 'no_data_found';
+    end if;
+    update cedar.schemas s set active = false where s.active and s.id <> activate_schema.id;
+    update cedar.schemas s set active = true where s.id = activate_schema.id and not s.active;
+end $$;
+
+-- Stop enforcing a schema.
+create function cedar.deactivate_schema() returns void
+language plpgsql set search_path = pg_catalog, pg_temp as $$
+begin
+    update cedar.schemas set active = false where active;
+end $$;
+
+-- Recorded requests, for cedar.policy_impact. Written by cedar.record_request, and by
+-- cedar.authorize / cedar.is_authorized when the cedar.record_requests setting samples them.
+create table cedar.requests (
+    id bigint generated always as identity primary key,
+    principal text not null,
+    action text not null,
+    resource text not null,
+    context jsonb not null default '{}',
+    recorded_at timestamptz not null default now()
+);
+create index requests_recorded_at on cedar.requests (recorded_at);
+comment on table cedar.requests is 'Requests recorded for cedar.policy_impact (cedar.record_request, or sampled by the cedar.record_requests setting). Append-only; prune it yourself.';
+
+create trigger schemas_changed after insert or update or delete or truncate on cedar.schemas
+    for each statement execute function cedar.bump_generation();
+create trigger schemas_enforce_insert after insert on cedar.schemas referencing new table as new_rows
+    for each statement execute function cedar.check_schema_activation();
+create trigger schemas_enforce_update after update on cedar.schemas referencing new table as new_rows
+    for each statement execute function cedar.check_schema_activation();
+create trigger policies_schema_insert after insert on cedar.policies referencing new table as new_rows
+    for each statement execute function cedar.check_schema_writes('policy');
+create trigger policies_schema_update after update on cedar.policies referencing new table as new_rows
+    for each statement execute function cedar.check_schema_writes('policy');
+create trigger links_schema_insert after insert on cedar.links referencing new table as new_rows
+    for each statement execute function cedar.check_schema_writes('link');
+create trigger links_schema_update after update on cedar.links referencing new table as new_rows
+    for each statement execute function cedar.check_schema_writes('link');
+create trigger entities_schema_insert after insert on cedar.entities referencing new table as new_rows
+    for each statement execute function cedar.check_schema_writes('entity');
+create trigger entities_schema_update after update on cedar.entities referencing new table as new_rows
+    for each statement execute function cedar.check_schema_writes('entity');
+create trigger entity_parents_schema_insert after insert on cedar.entity_parents referencing new table as new_rows
+    for each statement execute function cedar.check_schema_writes('entity_parent');
+create trigger entity_parents_schema_update after update on cedar.entity_parents referencing new table as new_rows
+    for each statement execute function cedar.check_schema_writes('entity_parent');
+
+revoke all on table cedar.requests from public;
+revoke all on sequence cedar.requests_id_seq from public;
+revoke execute on function
+    cedar.enforce_schema(text, text[]),
+    cedar.schema_violations(cedar.cedar_schema),
+    cedar.record_request(text, text, text, jsonb),
+    cedar.policy_impact(jsonb, text[], jsonb, text[], jsonb),
+    cedar.check_schema_writes(),
+    cedar.check_schema_activation(),
+    cedar.activate_schema(text),
+    cedar.deactivate_schema()
+from public;

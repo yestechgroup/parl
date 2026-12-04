@@ -101,11 +101,13 @@ fn action_admits(c: &ActionConstraint, action: &EntityUid, anc: &HashSet<EntityU
     }
 }
 
+#[derive(Clone)]
 enum Source {
     Static(Policy),
     Link { template: PolicyId, slots: HashMap<SlotId, EntityUid> },
 }
 
+#[derive(Clone)]
 struct Entry {
     id: PolicyId,
     source: Source,
@@ -131,9 +133,17 @@ struct Cache {
 }
 
 mod delta;
+mod impact;
+pub mod schema;
 
 thread_local! {
     static CACHE: RefCell<Option<Rc<Cache>>> = const { RefCell::new(None) };
+}
+
+/// Register the extension's settings. Called from `_PG_init`.
+pub fn init() {
+    schema::init();
+    impact::init();
 }
 
 fn spi_err(e: spi::SpiError) -> ! {
@@ -253,6 +263,21 @@ fn build_cache(generation: i64) -> Result<Cache, String> {
 }
 
 impl Cache {
+    /// A copy of the policies and links, detached from the store (no change tracking). For
+    /// evaluating a candidate change (`impact`).
+    fn fork(&self) -> Cache {
+        Cache {
+            generation: self.generation,
+            templates: self.templates.clone(),
+            entries: self.entries.clone(),
+            by_principal: self.by_principal.clone(),
+            unindexed: self.unindexed.clone(),
+            template_meta: self.template_meta.clone(),
+            positions: self.positions.clone(),
+            sync: delta::Sync::default(),
+        }
+    }
+
     fn add_policy(&mut self, id: &str, p: &cedar_policy) -> Result<(), String> {
         let unconditional = p.unconditional();
         match p.parse_as(id).map_err(|e| format!("policy {id}: {e}"))? {
@@ -459,18 +484,63 @@ struct Evaluated {
     errors: Vec<String>,
 }
 
-fn evaluate(principal: &str, action: &str, resource: &str, ctx: Value) -> Evaluated {
+/// A request with its entities loaded, ready to be decided against one or more policy caches.
+/// With `cedar.validate_requests` on and an active schema, the request, its context and the
+/// entities are checked against the schema; `invalid` then holds the error and every decision
+/// is a deny.
+struct Prepared {
+    principal: EntityUid,
+    action: EntityUid,
+    p_anc: HashSet<EntityUid>,
+    a_anc: HashSet<EntityUid>,
+    request: Option<Request>,
+    entities: Entities,
+    invalid: Option<String>,
+}
+
+fn prepare(principal: &str, action: &str, resource: &str, ctx: Value) -> Prepared {
     let (p, a, r) = (parse_uid(principal), parse_uid(action), parse_uid(resource));
-    let cache = cache();
     let (json_entities, parents) = load_entities(&[p.to_string(), a.to_string(), r.to_string()]);
     let p_anc = ancestors(&p, &parents);
-    let a_anc = ancestors(&a, &parents);
-    let slice = cache.slice(&p, &p_anc, &a, &a_anc);
+    let mut a_anc = ancestors(&a, &parents);
+    let Some(s) = schema::for_evaluation() else {
+        let entities = entities_from(json_entities);
+        let request = Request::new(p.clone(), a.clone(), r, context_from(ctx), None)
+            .unwrap_or_else(|e| error!("cedar_pg: invalid request: {e}"));
+        return Prepared { principal: p, action: a, p_anc, a_anc, request: Some(request), entities, invalid: None };
+    };
+    let checked = schema::entities(json_entities, &s).and_then(|entities| {
+        // The schema's action hierarchy (action groups) applies too: widen the action's ancestors
+        // so the slice keeps the policies scoped to its groups.
+        if let Some(anc) = entities.ancestors(&a) {
+            a_anc.extend(anc.cloned());
+        }
+        let request = schema::request(p.clone(), a.clone(), r, ctx, &s)?;
+        Ok((entities, request))
+    });
+    match checked {
+        Ok((entities, request)) => {
+            Prepared { principal: p, action: a, p_anc, a_anc, request: Some(request), entities, invalid: None }
+        }
+        Err(e) => Prepared {
+            principal: p,
+            action: a,
+            p_anc,
+            a_anc,
+            request: None,
+            entities: Entities::empty(),
+            invalid: Some(e),
+        },
+    }
+}
+
+fn decide(cache: &Cache, pr: &Prepared) -> Evaluated {
+    let Some(request) = &pr.request else {
+        return Evaluated { decision: Decision::Deny, reasons: vec![], errors: pr.invalid.iter().cloned().collect() };
+    };
+    let slice = cache.slice(&pr.principal, &pr.p_anc, &pr.action, &pr.a_anc);
     let set = cache.policy_set(&slice);
-    let entities = entities_from(json_entities);
-    let request = Request::new(p, a, r, context_from(ctx), None)
-        .unwrap_or_else(|e| error!("cedar_pg: invalid request: {e}"));
-    let response = Authorizer::new().is_authorized(&request, &set, &entities);
+    let response = Authorizer::new().is_authorized(request, &set, &pr.entities);
     let mut reasons: Vec<String> = response.diagnostics().reason().map(|id| id.to_string()).collect();
     reasons.sort();
     Evaluated {
@@ -478,6 +548,16 @@ fn evaluate(principal: &str, action: &str, resource: &str, ctx: Value) -> Evalua
         reasons,
         errors: response.diagnostics().errors().map(|e| e.to_string()).collect(),
     }
+}
+
+fn evaluate(principal: &str, action: &str, resource: &str, ctx: Value) -> Evaluated {
+    let record = impact::sampled().then(|| ctx.clone());
+    let cache = cache();
+    let ev = decide(&cache, &prepare(principal, action, resource, ctx));
+    if let Some(ctx) = record {
+        impact::record(principal, action, resource, &ctx);
+    }
+    ev
 }
 
 /// Is `principal` allowed to perform `action` on `resource`? Arguments are Cedar entity uids

@@ -5,6 +5,8 @@
 - **Types.** `cedar.cedar_policy` holds a parsed Cedar policy or template. `cedar.cedar_schema` holds a Cedar schema. Both are parsed on input, so a malformed policy or schema can never be stored.
 - **Introspection.** SQL functions over the policy AST: effect, scopes, actions, entity types, attributes read, annotations, and equivalence that ignores formatting and comments.
 - **Validation.** Check a policy, or every stored policy, against a schema with Cedar's validator.
+- **Schema enforcement.** Optionally, an active schema that every policy, link and entity write is validated against, and opt-in validation of requests at evaluation time.
+- **Impact analysis.** Record requests, then ask which decisions a candidate policy change would flip.
 - **Authorization inside the backend.** Decisions come from the official [`cedar-policy`](https://crates.io/crates/cedar-policy) crate (4.15). There is no network hop and no PL/pgSQL re-implementation of Cedar. Every decision can report its determining policies.
 - **RLS.** A list function and `*_current` variants read the principal from a session setting, for row level security policies.
 
@@ -40,13 +42,19 @@ Regression test (run it in a scratch database; it stops at the first failed asse
 createdb cedar_smoke && psql -X -v ON_ERROR_STOP=1 -d cedar_smoke -f tests/smoke.sql
 ```
 
+Feature test (schema enforcement and impact analysis; it creates and drops the role `cedar_features_user`):
+
+```sh
+createdb cedar_features && psql -X -v ON_ERROR_STOP=1 -d cedar_features -f tests/features.sql
+```
+
 Upgrade test (needs the libpq variables for a superuser, and write access to the server's extension directory, or `SUDO=sudo`; it creates and leaves the scratch databases `cedar_upgrade` and `cedar_upgrade_fresh`):
 
 ```sh
 PG_CONFIG=$(which pg_config) tests/upgrade.sh
 ```
 
-CI (`.github/workflows/cedar-pg.yml`) runs both on PostgreSQL 16 and 17, plus `lab --adapter cedar-pg conformance` on 16.
+CI (`.github/workflows/cedar-pg.yml`) runs these and `tests/cache.sql` on PostgreSQL 16 and 17, plus `lab --adapter cedar-pg conformance` on 16.
 
 ## Tour
 
@@ -121,8 +129,15 @@ select set_config('cedar.principal', 'User::"bob"', true);
 | `policy_format_version(p)` | `integer` | storage format version (`v`) of a stored value |
 | `policy_reencode(p)` | `cedar_policy` | the value in the current storage format, EST re-emitted by the current Cedar crate |
 | `reencode_policies()` | `bigint` | rewrite `cedar.policies` with `policy_reencode`; returns rows changed; admin only |
+| `activate_schema(id)`, `deactivate_schema()` | | make a stored schema the enforced one (validating the store first), or stop enforcing; admin only |
+| `schema_violations(s)` | `table(kind, id, message)` | every enabled policy, template, link (`kind` `policy`/`link`) and entity (`entity`) that does not conform to `s`; admin only |
+| `enforce_schema(kind, ids)` | | used by the enforcement triggers; admin only |
+| `record_request(principal, action, resource, context = '{}')` | | add a request to `cedar.requests`; admin only |
+| `policy_impact(put_policies jsonb = '{}', delete_policies text[] = '{}', put_links jsonb = '[]', delete_links text[] = '{}', requests jsonb = NULL)` | `table(principal, action, resource, context, before, after, before_reasons, after_reasons)` | requests whose decision a candidate change flips; writes nothing; admin only |
 
-Tables: `cedar.policies` (id, policy, enabled), `cedar.links` (template links), `cedar.entities` and `cedar.entity_parents`, `cedar.schemas`, and the policy cache's change log `cedar.policy_changes` with `cedar.policy_changes_horizon` (maintained by triggers). No privileges are granted on them. Every function that reads them, other than the `*_current` wrappers, is revoked from `PUBLIC`.
+Settings: `cedar.principal` (the current principal, see RLS), `cedar.validate_requests` (boolean, default off, any session: validate requests and entities against the active schema when deciding) and `cedar.record_requests` (0 to 1, default 0, superuser only: the fraction of `authorize`/`is_authorized` requests to record).
+
+Tables: `cedar.policies` (id, policy, enabled), `cedar.links` (template links), `cedar.entities` and `cedar.entity_parents`, `cedar.schemas` (id, schema, active), `cedar.requests` (recorded requests), and the policy cache's change log `cedar.policy_changes` with `cedar.policy_changes_horizon` (maintained by triggers). No privileges are granted on them. Every function that reads them, other than the `*_current` wrappers, is revoked from `PUBLIC`.
 
 ## Design
 
@@ -149,6 +164,49 @@ The cache falls back to a full rebuild when an incremental update is not safe or
 
 **Failing closed.** If policies or entities cannot be loaded, or a stored policy is unreadable, the function raises an error rather than returning a decision. A policy that errors during evaluation is skipped, as Cedar specifies, and the error is reported in `is_authorized`. With no `cedar.principal` set, the `*_current` functions deny and list nothing.
 
+## Schema enforcement
+
+Validation used to be a separate step (`validate`, `validate_policies`). Now a stored schema can be made the *active* one, and the store is then kept conforming to it:
+
+```sql
+insert into cedar.schemas (id, schema) values ('app', $$ entity Group; entity User in [Group] { clearance: Long }; ... $$);
+select * from cedar.schema_violations((select schema from cedar.schemas where id = 'app'));  -- what would block it
+select cedar.activate_schema('app');      -- fails, changing nothing, unless the store conforms
+select cedar.put_entities('[{"uid": {"type": "User", "id": "x"}, "attrs": {"clearance": "high"}, "parents": []}]');
+-- ERROR:  cedar_pg: entity write rejected: 1 item does not conform to the active schema
+select cedar.deactivate_schema();
+```
+
+- **Choosing the schema.** `cedar.schemas.active` marks it, and a partial unique index allows at most one. It is a stored flag, not a session setting, so enforcement cannot be bypassed by a session: only a role that can update `cedar.schemas` (the extension owner, or roles it grants) can switch it, and the lab's security gate probes that an unprivileged role cannot.
+- **Activation.** A statement that leaves a schema active (`activate_schema`, an `UPDATE` of the flag, or a change to the active schema's text) validates every enabled policy and template (Cedar's validator, strict mode), every template link and every entity with its parents, and fails with the first ten violations if any. It takes SHARE locks on `policies`, `links`, `entities` and `entity_parents` first, so no write slips in while it checks, and it must run in a READ COMMITTED transaction so the check sees every write committed before the locks were granted. Disabled policies are not checked; enabling one is a write and is.
+- **Writes.** Statement triggers on the four tables check what each statement wrote while a schema is active: inserted or updated enabled policies and templates (and the links of a changed template), inserted or updated links, and inserted or updated entities and edges (the entity is checked with its current attributes and all its current parents, so the separate statements of `put_entities` are each checked against the final state of what they touch). Removing or disabling never conflicts. With no schema active a trigger costs one lookup in `cedar.schemas` per statement.
+- **What conforms.** Validation errors are what Cedar's validator and its schema-based entity parser report; validator *warnings* (for example a link that can never apply) are not rejected. Entities must have exactly the declared attributes with the declared types, a declared type, and parents of permitted types. Stored `Action` entities must match the schema's action declarations exactly.
+- **Evaluation time.** With `set cedar.validate_requests = on` and a schema active, `authorize` and `is_authorized` (and the `*_current` wrappers, and `policy_impact`) check the request against the schema: principal and resource types for the action, the action itself, and the context. They also load entities through the schema, which checks them and adds the schema's action hierarchy (`action read in [readish]`), so policies on action groups declared only in the schema apply. A request that does not conform is denied, with the reason in `is_authorized`'s `errors`. It is a session setting because it only ever turns more requests into denials. `list_resources` does not use it. Measured cost (shared, noisy host, A/B interleaved, 10 × 3,000 checks on 2,000 users and 10,000 documents): a median of 130 µs per check with it on against 117 µs with it off, about +10%. The schema is parsed once per backend and kept until the active schema row changes.
+- **Write cost** (same host and store): `put_entities` of 10,000 documents took 940 ms with a schema active against 310 ms without; a single-entity `put_entities` 0.5 ms against 0.17 ms; 2,000 links in one `INSERT` 25 ms against 31 ms (noise); activating over 12,000 entities and 2,000 links about 0.4 s.
+- **Caches.** Statement triggers on `cedar.schemas` bump `cedar.state.generation` like policy writes do. The policy cache does not depend on the schema, and its incremental update finds no policy changes to apply, so it only takes the new generation. The parsed active schema is cached per backend with the generation and the schema row's version, so a schema change (or rollback) is seen by the next decision in every session.
+- **Isolation.** A REPEATABLE READ or SERIALIZABLE transaction whose snapshot predates an activation and that writes after it commits is not checked against it (policy and link writers conflict on `cedar.state` and get a serialization error; entity writers do not). `schema_violations` finds such rows.
+
+## Policy change impact
+
+"Would this policy change allow anyone who currently cannot access something, or lock anyone out?" `cedar.policy_impact` answers it for a set of requests, without writing anything:
+
+```sql
+-- Record requests: explicitly, or sample live decisions (superuser setting; per database or role works too).
+select cedar.record_request('User::"alice"', 'Action::"read"', 'Document::"d2"');
+alter database app set cedar.record_requests = 0.01;
+
+-- What would change if we added a policy and dropped a template (and so its links)?
+select * from cedar.policy_impact(
+  put_policies    => '{"contractors-read": "permit (principal in Group::\"Contractors\", action == Action::\"read\", resource);"}',
+  delete_policies => array['viewer']);
+--  principal | action | resource | context | before | after | before_reasons | after_reasons
+```
+
+- **The candidate** is the backend's policy cache, copied in memory, with the change applied in order: `delete_policies` (a template takes its links with it, as the foreign key does), `put_policies` (`{"id": Cedar source or EST object}`, added or replacing; a replaced template keeps its links, and replacing a template that has links with a static policy is an error), `delete_links`, `put_links` (`[{"id", "template", "principal", "resource"}]`, added or replacing). Candidate policies are enabled. Links of a currently disabled template are not brought back by re-enabling it in the candidate. Candidate policies are not checked against the active schema; use `validate` for that.
+- **The requests** are `requests` (`[{"principal", "action", "resource", "context"}]`) or, by default, the distinct requests in `cedar.requests`. Each is decided under the current policies and under the candidate, against the same entities (and, with `cedar.validate_requests`, the same schema checks). Rows whose decision differs are returned, with the determining policies of both.
+- **Recording.** `cedar.record_requests` (0 to 1) samples `authorize` and `is_authorized` decisions, including `*_current` ones made inside RLS, into `cedar.requests`. The insert runs as the table's owner, so callers need no privilege on it; only superusers can change the rate, so an ordinary session can neither flood the table nor switch recording off. It is skipped in read-only transactions, on standbys and in parallel mode, where a decision cannot write; those decisions are still made. Recording writes from inside a `STABLE` function, which PostgreSQL permits from C but which means a sampled decision costs an insert, and a statement that checks many rows records many requests; keep the rate low on hot paths. `list_resources` is not recorded. The table is append-only and is not pruned automatically: `delete from cedar.requests where recorded_at < now() - interval '30 days'`.
+- **Privileges.** `policy_impact`, `record_request` and `cedar.requests` are for the extension owner (or roles it grants), like the other functions that read the store.
+
 ## Upgrades
 
 Install the new build (`cargo pgrx install`, or the new package), then in every database that has the extension:
@@ -158,7 +216,7 @@ alter extension cedar_pg update;          -- 0.1.0 -> 0.2.0, runs sql/cedar_pg--
 select extversion from pg_extension where extname = 'cedar_pg';
 ```
 
-Installing replaces `cedar_pg.so` at once, while each database keeps its old SQL definitions until it is updated. So a new library must keep serving every older version's SQL: a C function that an older install script references keeps its symbol and its argument and return types. A function whose SQL signature changes is dropped and recreated by the upgrade script. 0.2.0 changes no existing signature; it adds `policy_format_version`, `policy_reencode` and `reencode_policies`. `tests/upgrade.sh` creates the extension at 0.1.0 from a frozen copy of its install script (`tests/fixtures/cedar_pg--0.1.0.sql`), loads policies, templates, links, entities and a schema, records every decision, updates, and requires the same decisions, listings, validation and introspection results. It also requires that the upgraded extension's catalog (functions, flags, privileges, tables, indexes, triggers, comments) matches a fresh `CREATE EXTENSION`, and that `tests/smoke.sql` passes on the fresh one.
+Installing replaces `cedar_pg.so` at once, while each database keeps its old SQL definitions until it is updated. So a new library must keep serving every older version's SQL: a C function that an older install script references keeps its symbol and its argument and return types. A function whose SQL signature changes is dropped and recreated by the upgrade script. 0.2.0 changes no existing signature; it adds `policy_format_version`, `policy_reencode` and `reencode_policies`, the policy cache's change log, and the schema enforcement and impact analysis objects (the `active` column of `cedar.schemas`, `cedar.requests` and their functions and triggers). No schema is active after the update. `tests/upgrade.sh` creates the extension at 0.1.0 from a frozen copy of its install script (`tests/fixtures/cedar_pg--0.1.0.sql`), loads policies, templates, links, entities and a schema, records every decision, updates, and requires the same decisions, listings, validation and introspection results. It also requires that the upgraded extension's catalog (functions, flags, privileges, tables, indexes, triggers, comments) matches a fresh `CREATE EXTENSION`, and that `tests/smoke.sql` passes on the fresh one.
 
 **Storage format.** `cedar_policy` and `cedar_schema` values carry a format version, `v` (currently 1 for both), in their CBOR encoding. Every function that reads a value checks `v` and raises an error for a version it does not know, rather than guessing. The format version changes only when the stored layout changes: fields added, removed or reinterpreted. A new Rust function or SQL object does not change it. When it does change:
 
@@ -181,6 +239,7 @@ Installing replaces `cedar_pg.so` at once, while each database keeps its old SQL
 - **The principal is a session setting.** It is the same trust model as every adapter in the lab: safe behind PostgREST or a backend that sets it, unsafe when clients run arbitrary SQL.
 - **SPI planning.** About half of a check's server time is in SPI. Most of that is re-planning `= any($1)` lookups as custom plans. Forcing generic plans, or a materialised ancestor closure, should help.
 - **Cache updates.** A backend brings its policy cache up to date incrementally on the first decision after a write (see "Incremental cache updates"). Bulk writes (more than 1,000 rows in a statement, or more than 1,000 ids since the backend's last decision), TRUNCATE, and backends idle for longer than the log's ten-minute retention still rebuild in full, which takes tens of milliseconds per 10,000 links. The retention is fixed in `cedar.log_policy_changes()`. Each write also costs a few log rows and an index probe to prune. The cache is per backend, so every connection still pays for its own update, and a large pool multiplies that cost.
-- **No schema at evaluation time.** Requests and entities are not validated against a schema while they are evaluated. `validate_policies` is a separate step, and a trigger could enforce it.
+- **Schema enforcement is opt-in and partial at evaluation time.** Writes are checked only while a schema is active. Evaluation-time validation needs `cedar.validate_requests` and does not cover `list_resources`. Validator warnings (impossible policies) are not rejected.
+- **Impact analysis is per request, not symbolic.** It compares decisions on the recorded (or given) requests only; a change can still affect requests nobody has made yet. Each request is evaluated twice, so a large `cedar.requests` takes a while (about two checks' time per distinct request).
 - **Schemas have no re-encode function.** `cedar_schema` stores only its source text, which is re-parsed on use, so nothing needs migrating at format version 1. A future schema format change would need its own migration.
-- **Not done yet.** `cedar_entity` and `cedar_policyset` types, policy-change impact analysis (comparing decisions under old and new policy sets on recorded requests), and partial evaluation for listing over attribute-only policies.
+- **Not done yet.** `cedar_entity` and `cedar_policyset` types (`policy_impact` takes its change as JSON instead), and partial evaluation for listing over attribute-only policies.
