@@ -119,7 +119,46 @@ end $$;
 -- ------------------------------------------------------------------------------------------
 -- == Batch: features ==
 -- ------------------------------------------------------------------------------------------
--- (reserved for the features batch)
+-- Schema enforcement: nothing is active after the update; the upgraded store can be checked
+-- and enforced against its schema, and decisions are unchanged with the schema active.
+do $$
+begin
+  assert (select count(*) from cedar.schemas) = 1 and not exists (select from cedar.schemas where active);
+  assert not has_function_privilege('public', 'cedar.enforce_schema(text, text[])', 'execute');
+  assert not has_function_privilege('public', 'cedar.schema_violations(cedar.cedar_schema)', 'execute');
+  assert not has_function_privilege('public', 'cedar.activate_schema(text)', 'execute');
+  assert not has_function_privilege('public', 'cedar.deactivate_schema()', 'execute');
+  assert not has_function_privilege('public', 'cedar.record_request(text, text, text, jsonb)', 'execute');
+  assert not has_function_privilege('public', 'cedar.policy_impact(jsonb, text[], jsonb, text[], jsonb)', 'execute');
+  assert not has_table_privilege('public', 'cedar.requests', 'select');
+  assert not exists (select from cedar.schema_violations((select schema from cedar.schemas where id = 'app'))),
+    'the upgrade test store does not conform to its schema';
+  perform cedar.activate_schema('app');
+  begin
+    perform cedar.put_entities('[{"uid": {"type": "User", "id": "mallory"}, "attrs": {"clearance": "x"}, "parents": []}]');
+    assert false, 'non-conforming entity accepted under the active schema';
+  exception when check_violation then null;
+  end;
+  begin
+    perform cedar.put_policy('bad', 'permit (principal, action, resource) when { principal.salary > 0 };');
+    assert false, 'non-conforming policy accepted under the active schema';
+  exception when check_violation then null;
+  end;
+end $$;
+select pg_temp.check_unchanged('with the schema active') \g /dev/null
+-- Impact analysis over the recorded decision matrix: no change, no difference; disabling a
+-- template changes exactly the decisions its links determined.
+insert into cedar.requests (principal, action, resource, context)
+  select principal, action, resource, ctx from upgrade_check.decisions;
+do $$
+begin
+  assert not exists (select from cedar.policy_impact());
+  assert (select count(*) from cedar.policy_impact(delete_policies => array['viewer']))
+         = (select count(*) from upgrade_check.decisions where allowed and reasons <@ array['bob-f1', 'carol-d4']);
+  assert (select count(*) from cedar.policy_impact(delete_policies => array['viewer'])) > 0;
+end $$;
+truncate cedar.requests;
+select cedar.deactivate_schema() \g /dev/null
 
 -- Last: every check again, after whatever the sections above did to the store.
 select pg_temp.check_unchanged('end of upgrade test') \g /dev/null
