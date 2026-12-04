@@ -75,7 +75,7 @@ fn security(c: &ConformanceReport, sec: Option<&SecurityReport>) -> (f64, bool) 
     (10.0 * gate_ratio * scen * random, gate_ok)
 }
 
-/// Performance: geometric mean of (value / best) over the tenant-RBAC check throughput at the
+/// Performance: log-scaled geometric mean of (value / best) over the tenant-RBAC check throughput at the
 /// highest concurrency and the RLS read throughput at one connection, on the largest tenant-RBAC
 /// dataset every adapter ran.
 fn performance(rows: &[&BenchResult]) -> (BTreeMap<String, f64>, String) {
@@ -102,10 +102,12 @@ fn performance(rows: &[&BenchResult]) -> (BTreeMap<String, f64>, String) {
     let best_r = rls.values().copied().fold(0.0, f64::max);
     for (a, c) in &checks {
         let r = rls.get(a).copied();
-        let score = match r {
-            Some(r) if best_r > 0.0 => 10.0 * ((c / best_c) * (r / best_r)).sqrt(),
-            _ => 10.0 * c / best_c,
+        let ratio = match r {
+            Some(r) if best_r > 0.0 => ((c / best_c) * (r / best_r)).sqrt(),
+            _ => c / best_c,
         };
+        // Log scale: equal to the best = 10, 10x slower = 5, 100x slower or worse = 0.
+        let score = (10.0 * (1.0 + ratio.log10() / 2.0)).clamp(0.0, 10.0);
         out.insert(a.clone(), score);
     }
     (out, format!("{dataset}: checks at {max_c} connections and RLS reads at 1 connection"))

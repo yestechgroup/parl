@@ -86,7 +86,7 @@ The weights come from the project plan:
 |---|---:|---|
 | Functional capabilities | 25% | Measured: capability declarations (Native 1, Emulated 0.5, Unsupported 0). Precedence counts as one capability. Each declaration is backed by scenarios that run on it. |
 | Security and correctness | 25% | Measured: gate pass ratio × scenario pass ratio × random accuracy. |
-| Performance | 20% | Measured: geometric mean of tenant-RBAC check throughput at the highest concurrency and RLS throughput at one connection, each relative to the best adapter, on the largest tenant-RBAC dataset. |
+| Performance | 20% | Measured: geometric mean of tenant-RBAC check throughput at the highest concurrency and RLS throughput at one connection, each relative to the best adapter, on the largest tenant-RBAC dataset. Scored on a log scale (as fast as the best = 10, 10× slower = 5, 100× slower = 0), because the results span two orders of magnitude and a linear scale would flatten everything but the leader. |
 | Developer experience | 15% | Judged: `docs/judgement.json`. |
 | Maintainability and extensibility | 10% | Judged. |
 | Operational complexity | 5% | Judged. |
