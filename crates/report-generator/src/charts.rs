@@ -80,18 +80,27 @@ pub fn html(rows: &[&BenchResult]) -> String {
     let datasets: BTreeSet<String> = rows.iter().filter(|r| r.experiment == "checks").map(|r| r.dataset.clone()).collect();
     for d in &datasets {
         let rs: Vec<&BenchResult> = rows.iter().filter(|r| r.experiment == "checks" && &r.dataset == d).copied().collect();
+        let conc: Vec<i64> = rs.iter().map(|r| r.param as i64).collect::<BTreeSet<_>>().into_iter().collect();
         charts.push((
             format!("Check throughput — {d}"),
             line_traces(&rs, |r| Some(r.throughput), "checks/s"),
-            layout(&format!("Check throughput by concurrency — {d}"), "concurrent connections", "checks per second", true, false),
+            {
+                let mut l = layout(&format!("Check throughput by concurrency — {d}"), "concurrent connections", "checks per second", true, false);
+                l["xaxis"]["tickvals"] = json!(conc);
+                l
+            },
         ));
         charts.push((
             format!("Check p99 — {d}"),
             line_traces(&rs, |r| Some(r.latency.p99_us), "µs"),
-            layout(&format!("Check p99 latency by concurrency — {d}"), "concurrent connections", "p99 latency (µs, log)", true, true),
+            {
+                let mut l = layout(&format!("Check p99 latency by concurrency — {d}"), "concurrent connections", "p99 latency (µs, log)", true, true);
+                l["xaxis"]["tickvals"] = json!(conc);
+                l
+            },
         ));
     }
-    let rls: Vec<&BenchResult> = rows.iter().filter(|r| r.experiment == "rls" && r.param == 1.0).copied().collect();
+    let rls: Vec<&BenchResult> = rows.iter().filter(|r| r.experiment == "rls" && r.param == 1.0 && r.ops > 0).copied().collect();
     if !rls.is_empty() {
         charts.push((
             "RLS read latency".into(),
@@ -100,6 +109,7 @@ pub fn html(rows: &[&BenchResult]) -> String {
                 let mut l = layout("RLS-protected read, p50 latency, one connection", "dataset", "p50 latency (µs, log)", false, true);
                 l["barmode"] = json!("group");
                 l["bargap"] = json!(0.25);
+                l["xaxis"]["type"] = json!("category");
                 l
             },
         ));
@@ -118,9 +128,10 @@ pub fn html(rows: &[&BenchResult]) -> String {
         if rs.is_empty() {
             continue;
         }
-        let mut l = layout(&format!("{op} latency (p50)"), "dataset", "p50 latency (µs)", false, false);
+        let mut l = layout(&format!("{op} latency (p50)"), "dataset", "p50 latency (µs, log)", false, true);
         l["barmode"] = json!("group");
         l["bargap"] = json!(0.25);
+        l["xaxis"]["type"] = json!("category");
         charts.push((format!("{op}"), bar_traces(&rs, |r| r.dataset.clone(), |r| r.latency.p50_us, "µs"), l));
     }
 
