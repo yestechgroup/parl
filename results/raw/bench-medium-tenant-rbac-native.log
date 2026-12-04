@@ -1,2 +1,6 @@
 == dataset tenant-rbac-100t-10000u-100000r: 10000 users, 0 teams, 100000 resources, 10991 grants, 0 denies
    native         loaded in 1.1s, database 21.6 MB
+   native         checks c=1        1076 ops/s  p50     850µs  p99     1700µs  wrong 0 errors 0
+   native         checks c=4        2224 ops/s  p50    1185µs  p99    25167µs  wrong 0 errors 0
+   native         checks c=16       2090 ops/s  p50    4111µs  p99    50463µs  wrong 0 errors 0
+   native         rls    c=1        82.4 req/s  p50   11583µs  p99    19343µs  wrong 0 errors 0
