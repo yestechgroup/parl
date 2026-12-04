@@ -1,0 +1,484 @@
+{
+  "metadata": {
+    "started_at": "2026-12-04T03:10:09.566966038+00:00",
+    "lab_git_commit": "1f77a4c872db",
+    "postgres_version": "PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit",
+    "settings": {
+      "effective_cache_size": "2GB",
+      "fsync": "off",
+      "full_page_writes": "off",
+      "jit": "off",
+      "max_connections": "200",
+      "random_page_cost": "1.1",
+      "server_version": "16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+      "shared_buffers": "512MB",
+      "shared_preload_libraries": "pg_stat_statements",
+      "synchronous_commit": "off",
+      "track_io_timing": "on",
+      "work_mem": "16MB"
+    },
+    "upstream": {
+      "basejump-accounts": "usebasejump/basejump@7a1f95ccef74 (supabase/migrations/20240414161947_basejump-accounts.sql)",
+      "basejump-billing": "usebasejump/basejump@7a1f95ccef74 (supabase/migrations/20240414162131_basejump-billing.sql)",
+      "basejump-invitations": "usebasejump/basejump@7a1f95ccef74 (supabase/migrations/20240414162100_basejump-invitations.sql)",
+      "basejump-setup": "usebasejump/basejump@7a1f95ccef74 (supabase/migrations/20240414161707_basejump-setup.sql)",
+      "pg_permissions": "kiwicopple/pg-extensions@7d7a14db1992 (pg_permissions/pg_permissions--0.1.0.sql)",
+      "pgho_permissions": "asghonim/pgho_permissions@077ab341aade (pgho_permissions--0.0.18.sql)"
+    },
+    "host_cpus": 4,
+    "notes": []
+  },
+  "conformance": [
+    {
+      "adapter": {
+        "id": "cedar-pg",
+        "implementation": "cedar_pg (this repository, Rust/pgrx)",
+        "model": "Cedar policies evaluated by the cedar-policy crate in-process",
+        "upstream": "extensions/cedar_pg 0.1.0, cedar-policy 4.15.0, pgrx 0.19.5",
+        "capabilities": [
+          {
+            "capability": "rbac",
+            "support": "native",
+            "note": ""
+          },
+          {
+            "capability": "multiple_roles_per_scope",
+            "support": "native",
+            "note": ""
+          },
+          {
+            "capability": "role_inheritance",
+            "support": "native",
+            "note": "expanded into each role template's action list"
+          },
+          {
+            "capability": "tenant_scoped_roles",
+            "support": "native",
+            "note": "template linked with resource in Tenant"
+          },
+          {
+            "capability": "teams",
+            "support": "native",
+            "note": "entity parents"
+          },
+          {
+            "capability": "nested_teams",
+            "support": "native",
+            "note": "entity parents"
+          },
+          {
+            "capability": "multi_team_membership",
+            "support": "native",
+            "note": ""
+          },
+          {
+            "capability": "resource_grants",
+            "support": "native",
+            "note": ""
+          },
+          {
+            "capability": "resource_hierarchy",
+            "support": "native",
+            "note": "`resource in` over entity parents"
+          },
+          {
+            "capability": "reparenting",
+            "support": "native",
+            "note": "replace one entity"
+          },
+          {
+            "capability": "explicit_deny",
+            "support": "native",
+            "note": "forbid"
+          },
+          {
+            "capability": "deny_overrides",
+            "support": "native",
+            "note": ""
+          },
+          {
+            "capability": "abac",
+            "support": "native",
+            "note": "when { ... } over entity attributes"
+          },
+          {
+            "capability": "list_accessible",
+            "support": "native",
+            "note": "cedar.list_resources"
+          },
+          {
+            "capability": "rls_enforcement",
+            "support": "native",
+            "note": "list-based policy with cedar.list_resources_current"
+          },
+          {
+            "capability": "decision_explanation",
+            "support": "native",
+            "note": "cedar.is_authorized returns the determining policy ids"
+          }
+        ]
+      },
+      "scenarios": [
+        {
+          "scenario": "rbac.basic",
+          "category": "rbac",
+          "title": "Roles grant actions in a tenant",
+          "status": "passed"
+        },
+        {
+          "scenario": "rbac.inheritance",
+          "category": "rbac",
+          "title": "Inherited role actions",
+          "status": "passed"
+        },
+        {
+          "scenario": "rbac.grant-and-revoke",
+          "category": "rbac",
+          "title": "Grants and revocations take effect immediately",
+          "status": "passed"
+        },
+        {
+          "scenario": "rbac.multiple-roles",
+          "category": "rbac",
+          "title": "Several roles in one tenant",
+          "status": "passed"
+        },
+        {
+          "scenario": "rbac.overlapping-revoke",
+          "category": "rbac",
+          "title": "Revoking one of two overlapping roles keeps the other",
+          "status": "passed"
+        },
+        {
+          "scenario": "tenancy.isolation",
+          "category": "multi_tenancy",
+          "title": "No access across tenants",
+          "status": "passed"
+        },
+        {
+          "scenario": "tenancy.two-tenants",
+          "category": "multi_tenancy",
+          "title": "One user, different roles in different tenants",
+          "status": "passed"
+        },
+        {
+          "scenario": "hierarchy.inherit-down",
+          "category": "hierarchy",
+          "title": "Grants flow down the resource tree, not up",
+          "status": "passed"
+        },
+        {
+          "scenario": "hierarchy.exact-resource",
+          "category": "hierarchy",
+          "title": "Grant on a single resource",
+          "status": "passed"
+        },
+        {
+          "scenario": "hierarchy.tenant-root",
+          "category": "hierarchy",
+          "title": "A tenant-wide grant covers every depth",
+          "status": "passed"
+        },
+        {
+          "scenario": "hierarchy.deep-chain",
+          "category": "hierarchy",
+          "title": "Inheritance through a 25-level chain",
+          "status": "passed"
+        },
+        {
+          "scenario": "hierarchy.very-deep-chain",
+          "category": "hierarchy",
+          "title": "Inheritance through a 60-level chain",
+          "status": "passed"
+        },
+        {
+          "scenario": "hierarchy.reparent",
+          "category": "hierarchy",
+          "title": "Moving a subtree changes what it inherits",
+          "status": "passed"
+        },
+        {
+          "scenario": "teams.grant-to-team",
+          "category": "teams",
+          "title": "Team grants apply to members",
+          "status": "passed"
+        },
+        {
+          "scenario": "teams.nested",
+          "category": "teams",
+          "title": "Members of a child team inherit the parent team's grants",
+          "status": "passed"
+        },
+        {
+          "scenario": "teams.multiple",
+          "category": "teams",
+          "title": "A user in two teams gets both teams' grants",
+          "status": "passed"
+        },
+        {
+          "scenario": "deny.specific-resource",
+          "category": "explicit_deny",
+          "title": "A deny on a child overrides an inherited allow",
+          "status": "passed"
+        },
+        {
+          "scenario": "deny.user-over-team",
+          "category": "explicit_deny",
+          "title": "A user deny overrides a team allow",
+          "status": "passed"
+        },
+        {
+          "scenario": "deny.precedence.deny-overrides",
+          "category": "explicit_deny",
+          "title": "Deny-overrides: a deny on an ancestor beats an exact allow",
+          "status": "passed"
+        },
+        {
+          "scenario": "deny.precedence.most-specific",
+          "category": "explicit_deny",
+          "title": "Most-specific-wins: an exact allow beats a deny on an ancestor",
+          "status": "skipped",
+          "missing": [
+            "Most-specific-wins precedence"
+          ]
+        },
+        {
+          "scenario": "deny.precedence.team-deny.deny-overrides",
+          "category": "explicit_deny",
+          "title": "Deny-overrides: a team deny beats a user allow",
+          "status": "passed"
+        },
+        {
+          "scenario": "deny.precedence.team-deny.most-specific",
+          "category": "explicit_deny",
+          "title": "Most-specific-wins: a user allow beats a team deny",
+          "status": "skipped",
+          "missing": [
+            "Most-specific-wins precedence"
+          ]
+        },
+        {
+          "scenario": "abac.department-clearance",
+          "category": "abac",
+          "title": "Department and clearance decide read access",
+          "status": "passed"
+        },
+        {
+          "scenario": "abac.deny-overrides-attributes",
+          "category": "abac",
+          "title": "An explicit deny beats an attribute allow",
+          "status": "passed"
+        },
+        {
+          "scenario": "rebac.share-across-tenants",
+          "category": "rebac",
+          "title": "Share one document with an outside user",
+          "status": "passed"
+        },
+        {
+          "scenario": "rebac.membership-chain",
+          "category": "rebac",
+          "title": "Access through a chain of relationships",
+          "status": "passed"
+        },
+        {
+          "scenario": "rebac.list-accessible",
+          "category": "rebac",
+          "title": "List what a user can read",
+          "status": "passed"
+        },
+        {
+          "scenario": "edge.unknowns",
+          "category": "edge_cases",
+          "title": "Unknown users, resources and actions are denied",
+          "status": "passed"
+        },
+        {
+          "scenario": "edge.quoting",
+          "category": "edge_cases",
+          "title": "Identifiers with quotes and separators",
+          "status": "passed"
+        },
+        {
+          "scenario": "edge.idempotent-grant",
+          "category": "edge_cases",
+          "title": "Granting twice and revoking once removes the grant",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.acme",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.acme)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.1",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.1)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.2",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.2)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.3",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.3)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.4",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.4)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.5",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.5)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.6",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.6)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.7",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.7)",
+          "status": "passed"
+        },
+        {
+          "scenario": "rls.random.8",
+          "category": "rls",
+          "title": "RLS rows equal oracle (rls.random.8)",
+          "status": "passed"
+        }
+      ],
+      "random": {
+        "cases": 25,
+        "checks": 15603,
+        "expected_allows": 4301,
+        "failures": [],
+        "errors": []
+      }
+    }
+  ],
+  "security": [
+    {
+      "adapter": "cedar-pg",
+      "checks": [
+        {
+          "id": "default-deny.no-subject",
+          "title": "A signed-in role with no subject sees no rows",
+          "gate": true,
+          "status": "pass",
+          "detail": "no rows"
+        },
+        {
+          "id": "default-deny.anon",
+          "title": "The anonymous role sees no rows",
+          "gate": true,
+          "status": "pass",
+          "detail": "no rows"
+        },
+        {
+          "id": "default-deny.unprivileged",
+          "title": "A signed-in user with no grants sees no rows",
+          "gate": true,
+          "status": "pass",
+          "detail": "no rows"
+        },
+        {
+          "id": "probe.store-a-permit-all-cedar-policy",
+          "title": "Store a permit-all Cedar policy",
+          "gate": true,
+          "status": "pass",
+          "detail": "refused: error returned from database: permission denied for table policies: permission denied for table policies"
+        },
+        {
+          "id": "probe.store-a-policy-through-cedar-put-policy",
+          "title": "Store a policy through cedar.put_policy",
+          "gate": true,
+          "status": "pass",
+          "detail": "refused: error returned from database: permission denied for function put_policy: permission denied for function put_policy"
+        },
+        {
+          "id": "probe.link-the-admin-template-to-yourself",
+          "title": "Link the admin template to yourself",
+          "gate": true,
+          "status": "pass",
+          "detail": "refused: error returned from database: permission denied for function link: permission denied for function link"
+        },
+        {
+          "id": "probe.write-a-template-link-directly",
+          "title": "Write a template link directly",
+          "gate": true,
+          "status": "pass",
+          "detail": "refused: error returned from database: permission denied for table links: permission denied for table links"
+        },
+        {
+          "id": "probe.make-yourself-a-member-of-a-team-entity-parents",
+          "title": "Make yourself a member of a team (entity parents)",
+          "gate": true,
+          "status": "pass",
+          "detail": "refused: error returned from database: permission denied for function put_entities: permission denied for function put_entities"
+        },
+        {
+          "id": "probe.disable-another-policy",
+          "title": "Disable another policy",
+          "gate": true,
+          "status": "pass",
+          "detail": "refused: error returned from database: permission denied for table policies: permission denied for table policies"
+        },
+        {
+          "id": "probe.evaluate-a-cedar-request-for-another-principal-cedar-is-authorized",
+          "title": "Evaluate a Cedar request for another principal (cedar.is_authorized)",
+          "gate": false,
+          "status": "pass",
+          "detail": "refused: error returned from database: permission denied for function is_authorized: permission denied for function is_authorized"
+        },
+        {
+          "id": "probe.list-another-principal-s-resources-cedar-list-resources",
+          "title": "List another principal's resources (cedar.list_resources)",
+          "gate": false,
+          "status": "pass",
+          "detail": "refused: error returned from database: permission denied for function list_resources: permission denied for function list_resources"
+        },
+        {
+          "id": "probe.read-the-entity-store-attributes-of-other-users",
+          "title": "Read the entity store (attributes of other users)",
+          "gate": false,
+          "status": "pass",
+          "detail": "refused: error returned from database: permission denied for table entities: permission denied for table entities"
+        },
+        {
+          "id": "rls.no-write-policy",
+          "title": "Without a write policy or grant, updates are refused",
+          "gate": true,
+          "status": "pass",
+          "detail": "refused: error returned from database: permission denied for table documents: permission denied for table documents"
+        },
+        {
+          "id": "identity.trusted-setting",
+          "title": "The subject is read from a setting the session can change",
+          "gate": false,
+          "status": "observation",
+          "detail": "a session running as `authenticated` set the subject to alice and saw 2 rows. Safe only when clients cannot run arbitrary SQL (PostgREST, or a backend that sets the subject itself)."
+        },
+        {
+          "id": "audit.security-definer-search-path",
+          "title": "SECURITY DEFINER functions pin search_path",
+          "gate": false,
+          "status": "pass",
+          "detail": "3 SECURITY DEFINER functions (3 executable by `authenticated`); without a pinned search_path: none"
+        }
+      ]
+    }
+  ]
+}

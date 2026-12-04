@@ -1,7 +1,7 @@
 experiment,adapter,dataset,param_name,param,duration_s,ops,errors,wrong,throughput,p50_us,p90_us,p95_us,p99_us,max_us,mean_us
-mutation.revoke,native,tenant-rbac-100t-10000u-100000r,ops,200,0,200,0,0,0.00,281,420,468,613,679,301.8
-mutation.revoke,pgperm-cedar,tenant-rbac-100t-10000u-100000r,ops,200,0,200,0,0,0.00,466,677,881,1033,1298,510.1
-mutation.revoke,cedar-pg,tenant-rbac-100t-10000u-100000r,ops,200,0,200,0,0,0.00,381,454,516,1015,1110,383.2
-mutation.revoke,native,hierarchy-100t-10000u-100000r,ops,200,0,200,0,0,0.00,200,268,335,405,477,215.7
-mutation.revoke,pgperm-cedar,hierarchy-100t-10000u-100000r,ops,200,0,200,0,0,0.00,611,1260,1396,1758,1896,705.1
-mutation.revoke,cedar-pg,hierarchy-100t-10000u-100000r,ops,200,0,200,0,0,0.00,380,540,682,1232,1321,423.2
+mutation.revoke,cedar-pg,tenant-rbac-100t-10000u-100000r,ops,200,0,200,0,0,0.00,686,873,1284,1927,2937,736.6
+mutation.revoke,pgperm-cedar,tenant-rbac-100t-10000u-100000r,ops,200,0,200,0,0,0.00,791,1115,1274,1984,3205,852.7
+mutation.revoke,native,tenant-rbac-100t-10000u-100000r,ops,200,0,200,0,0,0.00,251,389,455,800,1558,287.6
+mutation.revoke,cedar-pg,hierarchy-100t-10000u-100000r,ops,200,0,200,0,0,0.00,583,733,924,1439,1466,605.1
+mutation.revoke,pgperm-cedar,hierarchy-100t-10000u-100000r,ops,200,0,200,0,0,0.00,632,912,1205,1424,1659,690.7
+mutation.revoke,native,hierarchy-100t-10000u-100000r,ops,200,0,200,0,0,0.00,272,437,542,671,713,298.6

@@ -527,7 +527,7 @@ function renderCedarAssessment(c) {
     `<td class="total"><div class="bar-total"><div class="track"><div class="fill" style="width:${r.total * 10}%"></div></div><span class="num">${r.gate_ok ? r.total.toFixed(1) : "–"}</span></div></td>` +
     r.scores.map(v => `<td class="n score">${v == null ? "–" : v.toFixed(1)}<span class="mini"><i style="width:${(v ?? 0) * 10}%"></i></span></td>`).join("") + `</tr></tbody></table></div>` +
     `<p class="muted" style="font-size:13.5px;max-width:46em">Performance is scored against the adapters in this experiment's own run (${esc(a.performance_basis)}), so this total is not directly comparable with the ranking above. ` +
-    `The judged scores${c.judgement?.assessed_by ? ` were assessed by ${esc(c.judgement.assessed_by)}` : ""}.</p>` +
+    `The three judged scores were given by a reviewer independent of the prototype's author (<a href="https://github.com/yestechgroup/parl/issues/12">#12</a>), on the same rubric as every other adapter.</p>` +
     (j ? `<ul class="rationale"><li><b>${dotSwatch("cedar-pg")}cedar-pg</b>${esc(j.rationale)}</li></ul>` : "");
 }
 
@@ -561,6 +561,7 @@ function renderCedarVersions(v) {
     ["RLS reads · hierarchy · 1 connection", tput(get("rls", hier, 1, V0)), tput(get("rls", hier, 1, V1)), true, qps],
     ["RLS reads · hierarchy · 16 connections", tput(get("rls", hier, 16, V0)), tput(get("rls", hier, 16, V1)), true, qps],
     [`Check at chain depth ${dMin} · p50`, p50(get("depth", null, dMin, V0)), p50(get("depth", null, dMin, V1)), false, ms],
+    ...depths.filter(x => x !== dMin && x !== dMax && x >= 25).map(x => [`Check at chain depth ${x} · p50`, p50(get("depth", null, x, V0)), p50(get("depth", null, x, V1)), false, ms]),
     [`Check at chain depth ${dMax} · p50`, p50(get("depth", null, dMax, V0)), p50(get("depth", null, dMax, V1)), false, ms],
     ["First decision after a grant · tenant RBAC", p50(get("after_write.grant", tenant, null, V0)), p50(get("after_write.grant", tenant, null, V1)), false, ms],
     ["First decision after a grant · hierarchy", p50(get("after_write.grant", hier, null, V0)), p50(get("after_write.grant", hier, null, V1)), false, ms],
@@ -569,7 +570,7 @@ function renderCedarVersions(v) {
     ["Reparent a subtree · hierarchy · p50", p50(get("mutation.reparent", hier, null, V0)), p50(get("mutation.reparent", hier, null, V1)), false, ms],
     ["Bulk load · tenant RBAC", loadS(get("load", tenant, null, V0)), loadS(get("load", tenant, null, V1)), false, x => `${nf1.format(x)} s`],
     ["Bulk load · hierarchy", loadS(get("load", hier, null, V0)), loadS(get("load", hier, null, V1)), false, x => `${nf1.format(x)} s`],
-    ["Database size · hierarchy", dbMb(get("load", hier, null, V0)), dbMb(get("load", hier, null, V1)), false, x => `${nf0.format(x)} MB`],
+    ["Database size · hierarchy", dbMb(get("load", hier, null, V0)), dbMb(get("load", hier, null, V1)), false, x => `${nf0.format(x)} MB`, "size"],
   ].filter(m => m[1] != null && m[2] != null);
 
   // Improvement factor (>1 = better), and a phrase.
@@ -577,10 +578,11 @@ function renderCedarVersions(v) {
   const phrase = m => {
     const g = gain(m);
     if (Math.abs(g - 1) < 0.03) return ["level", ""];
-    if (g >= 1.5) return [`${nf1.format(g)}× ${m[3] ? "higher" : "faster"}`, "up"];
+    const size = m[5] === "size";
+    if (g >= 1.5) return [`${nf1.format(g)}× ${m[3] ? "higher" : size ? "smaller" : "faster"}`, "up"];
     if (g > 1) return [`${nf0.format((g - 1) * 100)}% better`, "up"];
     const w = 1 / g;
-    return [w >= 1.5 ? `${nf1.format(w)}× ${m[3] ? "lower" : "slower"}` : `${nf0.format((w - 1) * 100)}% worse`, "down"];
+    return [w >= 1.5 ? `${nf1.format(w)}× ${m[3] ? "lower" : size ? "larger" : "slower"}` : `${nf0.format((w - 1) * 100)}% ${size ? "larger" : "worse"}`, "down"];
   };
   document.getElementById("ver-table").innerHTML =
     `<thead><tr><th>Metric</th><th class="n">0.1.0</th><th class="n">0.2.0</th><th class="n">Change</th></tr></thead><tbody>` +

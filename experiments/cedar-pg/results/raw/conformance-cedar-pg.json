@@ -1,7 +1,7 @@
 {
   "metadata": {
-    "started_at": "2026-12-04T03:10:09.566966038+00:00",
-    "lab_git_commit": "1f77a4c872db",
+    "started_at": "2026-12-04T15:48:10.883288916+00:00",
+    "lab_git_commit": "42f0d6d0d038",
     "postgres_version": "PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit",
     "settings": {
       "effective_cache_size": "2GB",
@@ -34,7 +34,7 @@
         "id": "cedar-pg",
         "implementation": "cedar_pg (this repository, Rust/pgrx)",
         "model": "Cedar policies evaluated by the cedar-policy crate in-process",
-        "upstream": "extensions/cedar_pg 0.1.0, cedar-policy 4.15.0, pgrx 0.19.5",
+        "upstream": "extensions/cedar_pg 0.2.0, cedar-policy 4.15.0, pgrx 0.19.5",
         "capabilities": [
           {
             "capability": "rbac",
@@ -437,6 +437,20 @@
           "detail": "refused: error returned from database: permission denied for table policies: permission denied for table policies"
         },
         {
+          "id": "probe.switch-off-schema-enforcement-cedar-schemas-active",
+          "title": "Switch off schema enforcement (cedar.schemas.active)",
+          "gate": true,
+          "status": "pass",
+          "detail": "refused: error returned from database: permission denied for table schemas: permission denied for table schemas"
+        },
+        {
+          "id": "probe.switch-off-schema-enforcement-cedar-deactivate-schema",
+          "title": "Switch off schema enforcement (cedar.deactivate_schema)",
+          "gate": true,
+          "status": "pass",
+          "detail": "refused: error returned from database: permission denied for function deactivate_schema: permission denied for function deactivate_schema"
+        },
+        {
           "id": "probe.evaluate-a-cedar-request-for-another-principal-cedar-is-authorized",
           "title": "Evaluate a Cedar request for another principal (cedar.is_authorized)",
           "gate": false,
@@ -476,7 +490,7 @@
           "title": "SECURITY DEFINER functions pin search_path",
           "gate": false,
           "status": "pass",
-          "detail": "3 SECURITY DEFINER functions (3 executable by `authenticated`); without a pinned search_path: none"
+          "detail": "7 SECURITY DEFINER functions (3 executable by `authenticated`); without a pinned search_path: none"
         }
       ]
     }

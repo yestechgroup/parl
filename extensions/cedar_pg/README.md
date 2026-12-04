@@ -154,7 +154,22 @@ Tables: `cedar.policies` (id, policy, enabled), `cedar.links` (template links), 
 
 The cache falls back to a full rebuild when an incremental update is not safe or would not be cheaper. That happens after a TRUNCATE, or after a statement that touched more than 1,000 rows (logged as a NULL id), or when more than 1,000 ids need reading again. It also happens when log rows that the recorded snapshot had not seen were pruned, when the cache predates `ALTER EXTENSION UPDATE` to 0.2.0, or when an incremental update hits an error. A full rebuild reports the error as before. `cedar.policy_cache_stats()` counts both paths, and `tests/cache.sql` checks them. Those checks cover adds, edits and removals of policies, links and templates, rollbacks, savepoints and REPEATABLE READ, and, through dblink, commits from other sessions, including an older transaction committing after a newer one.
 
-*Pruning.* Each write to `policies` or `links` also deletes log rows that are older than ten minutes and that belong to transactions every snapshot now sees (`xid` below the oldest running transaction). It records the largest deleted `xid` in `cedar.policy_changes_horizon`. A cache whose snapshot had not seen that transaction rebuilds in full. In practice, that is a backend that made no decision for ten minutes while policies changed. The log therefore holds about ten minutes of writes, and nothing needs scheduling. A long-running transaction delays pruning until it ends. Writers to `policies` and `links` other than the extension owner need `insert` and `delete` on `cedar.policy_changes` and `update` on `cedar.policy_changes_horizon`, as they already need `update` on `cedar.state`.
+*Pruning.* Each write to `policies` or `links` also deletes log rows that are older than ten minutes and that belong to transactions every snapshot now sees (`xid` below the oldest running transaction). It records the largest deleted `xid` in `cedar.policy_changes_horizon`. A cache whose snapshot had not seen that transaction rebuilds in full. In practice, that is a backend that made no decision for ten minutes while policies changed. The log therefore holds about ten minutes of writes, and nothing needs scheduling. A long-running transaction delays pruning until it ends. Writers other than the extension owner need grants on these tables too; see *Delegated writers* below.
+
+**Delegated writers.** The `put_*`/`link` functions are for the extension owner. A role that is not the owner and writes the tables directly (for example a migration or admin role) needs exactly these grants, which `tests/grants.sql` checks in CI:
+
+```sql
+grant usage on schema cedar to writer;
+grant select, insert, update, delete on cedar.policies, cedar.links, cedar.entities, cedar.entity_parents to writer;
+grant select, update on cedar.state to writer;                      -- generation bump
+grant usage on sequence cedar.generation_seq to writer;
+grant select, insert, delete on cedar.policy_changes to writer;     -- cache change log and its pruning
+grant select, update on cedar.policy_changes_horizon to writer;
+grant select on cedar.schemas to writer;                            -- schema enforcement triggers
+grant execute on function cedar.enforce_schema(text, text[]) to writer;
+```
+
+The ancestor closure is maintained by `SECURITY DEFINER` triggers, so writers need no grant on `cedar.entity_ancestors`.
 
 **Slicing.** Cedar's authorizer evaluates every policy it is given, and with one link per grant that can be tens of thousands. The cache therefore indexes policies by the entity in their principal scope. A request is evaluated against the policies keyed by its principal or one of the principal's ancestors, plus those with no principal entity, minus those whose action scope excludes the action. Policies outside that slice cannot match the request, so the decision is the one Cedar would give over the whole set.
 
