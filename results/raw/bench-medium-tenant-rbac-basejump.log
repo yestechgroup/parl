@@ -1,2 +1,10 @@
 == dataset tenant-rbac-100t-10000u-100000r: 10000 users, 0 teams, 100000 resources, 10991 grants, 0 denies
    basejump       loaded in 1.8s, database 27.8 MB
+   basejump       checks c=1        4002 ops/s  p50     215µs  p99      631µs  wrong 0 errors 0
+   basejump       checks c=4       12241 ops/s  p50     298µs  p99      687µs  wrong 0 errors 0
+   basejump       checks c=16      11901 ops/s  p50     889µs  p99    18367µs  wrong 0 errors 0
+   basejump       rls    c=1       135.5 req/s  p50    7187µs  p99    13231µs  wrong 0 errors 0
+   basejump       rls    c=16      377.5 req/s  p50   30047µs  p99    97087µs  wrong 0 errors 0
+   basejump       mutation.grant         p50     485µs  p99     1638µs  errors 0
+   basejump       mutation.revoke        p50     371µs  p99      786µs  errors 0
+wrote ./results/raw/bench-medium-tenant-rbac-basejump.json
