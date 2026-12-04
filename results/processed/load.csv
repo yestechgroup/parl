@@ -1,4 +1,14 @@
 experiment,adapter,dataset,param_name,param,duration_s,ops,errors,wrong,throughput,p50_us,p90_us,p95_us,p99_us,max_us,mean_us,db_mb,load_s
+load,native,hierarchy-100t-10000u-100000r,resources,100000,2.994417002,1,0,0,0.00,0,0,0,0,0,0.0,33.6041,2.9944
+load,pgho,hierarchy-100t-10000u-100000r,resources,100000,12.582582228,1,0,0,0.00,0,0,0,0,0,0.0,127.3124,12.5826
+load,pgperm-cedar,hierarchy-100t-10000u-100000r,resources,100000,33.00797362,1,0,0,0.00,0,0,0,0,0,0.0,97.0184,33.0080
+load,pgperm-fga,hierarchy-100t-10000u-100000r,resources,100000,4.544945486,1,0,0,0.00,0,0,0,0,0,0.0,54.4609,4.5449
+load,basejump,tenant-rbac-100t-10000u-100000r,resources,100000,1.784360103,1,0,0,0.00,0,0,0,0,0,0.0,27.8206,1.7844
+load,native,tenant-rbac-100t-10000u-100000r,resources,100000,1.074766958,1,0,0,0.00,0,0,0,0,0,0.0,21.6110,1.0748
+load,pgho,tenant-rbac-100t-10000u-100000r,resources,100000,6.351168033,1,0,0,0.00,0,0,0,0,0,0.0,84.8860,6.3512
+load,pgperm-cedar,tenant-rbac-100t-10000u-100000r,resources,100000,18.997709975,1,0,0,0.00,0,0,0,0,0,0.0,69.8947,18.9977
+load,pgperm-fga,tenant-rbac-100t-10000u-100000r,resources,100000,3.664451804,1,0,0,0.00,0,0,0,0,0,0.0,45.2941,3.6645
+load,pgperm-rbac,tenant-rbac-100t-10000u-100000r,resources,100000,4.490960573,1,0,0,0.00,0,0,0,0,0,0.0,21.3898,4.4910
 load,native,tenant-rbac-10t-100u-1000r,resources,1000,0.221403173,1,0,0,0.00,0,0,0,0,0,0.0,8.3236,0.2214
 load,pgperm-rbac,tenant-rbac-10t-100u-1000r,resources,1000,0.117090265,1,0,0,0.00,0,0,0,0,0,0.0,9.8145,0.1171
 load,pgperm-fga,tenant-rbac-10t-100u-1000r,resources,1000,0.18219495,1,0,0,0.00,0,0,0,0,0,0.0,10.3224,0.1822

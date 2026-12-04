@@ -344,8 +344,15 @@ fn benchmarks(s: &mut String, rows: &[&BenchResult]) {
                 let server = r.extra.get("server_ms_per_call").map(|v| format!("{v:.3}")).unwrap_or_else(|| "–".into());
                 let _ = writeln!(
                     s,
-                    "| `{}` | {} | {:.0} | {} | {} | {} | {} | {} | {} | {} |",
-                    r.adapter, r.param, r.throughput, us(r.latency.p50_us), us(r.latency.p95_us), us(r.latency.p99_us), us(r.latency.max_us), server, r.wrong, r.errors
+                    "| `{}` | {} | {} | {} | {} | {} | {} | {} | {} | {} |",
+                    r.adapter,
+                    r.param,
+                    if r.ops == 0 { "–".to_string() } else if r.throughput < 10.0 { format!("{:.1}", r.throughput) } else { format!("{:.0}", r.throughput) },
+                    if r.ops == 0 { "–".to_string() } else { us(r.latency.p50_us) },
+                    if r.ops == 0 { "–".to_string() } else { us(r.latency.p95_us) },
+                    if r.ops == 0 { "–".to_string() } else { us(r.latency.p99_us) },
+                    if r.ops == 0 { "–".to_string() } else { us(r.latency.max_us) },
+                    server, r.wrong, r.errors
                 );
             }
             s.push('\n');

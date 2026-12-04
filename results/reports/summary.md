@@ -159,10 +159,20 @@ Latencies are client-observed (one round trip per check). `wrong` counts answers
 
 | Dataset | Adapter | Load time | Database size |
 |---|---|---:|---:|
+| hierarchy-100t-10000u-100000r | `native` | 3.0 s | 33.6 MB |
+| hierarchy-100t-10000u-100000r | `pgperm-fga` | 4.5 s | 54.5 MB |
+| hierarchy-100t-10000u-100000r | `pgperm-cedar` | 33.0 s | 97.0 MB |
+| hierarchy-100t-10000u-100000r | `pgho` | 12.6 s | 127.3 MB |
 | hierarchy-10t-100u-1000r | `native` | 0.1 s | 8.6 MB |
 | hierarchy-10t-100u-1000r | `pgperm-fga` | 0.2 s | 10.5 MB |
 | hierarchy-10t-100u-1000r | `pgperm-cedar` | 0.6 s | 10.8 MB |
 | hierarchy-10t-100u-1000r | `pgho` | 0.2 s | 10.4 MB |
+| tenant-rbac-100t-10000u-100000r | `native` | 1.1 s | 21.6 MB |
+| tenant-rbac-100t-10000u-100000r | `pgperm-rbac` | 4.5 s | 21.4 MB |
+| tenant-rbac-100t-10000u-100000r | `pgperm-fga` | 3.7 s | 45.3 MB |
+| tenant-rbac-100t-10000u-100000r | `pgperm-cedar` | 19.0 s | 69.9 MB |
+| tenant-rbac-100t-10000u-100000r | `pgho` | 6.4 s | 84.9 MB |
+| tenant-rbac-100t-10000u-100000r | `basejump` | 1.8 s | 27.8 MB |
 | tenant-rbac-10t-100u-1000r | `native` | 0.2 s | 8.3 MB |
 | tenant-rbac-10t-100u-1000r | `pgperm-rbac` | 0.1 s | 9.8 MB |
 | tenant-rbac-10t-100u-1000r | `pgperm-fga` | 0.2 s | 10.3 MB |
@@ -171,6 +181,23 @@ Latencies are client-observed (one round trip per check). `wrong` counts answers
 | tenant-rbac-10t-100u-1000r | `basejump` | 0.1 s | 8.8 MB |
 
 ### Native permission checks
+
+**hierarchy-100t-10000u-100000r**
+
+| Adapter | Concurrency | Throughput (ops/s) | p50 | p95 | p99 | max | Server ms/call | Wrong | Errors |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `native` | 1 | 1097 | 874 µs | 1199 µs | 1357 µs | 9487 µs | 0.400 | 0 | 0 |
+| `native` | 4 | 2261 | 1130 µs | 2429 µs | 26.5 ms | 39.0 ms | 0.570 | 0 | 0 |
+| `native` | 16 | 2135 | 4099 µs | 45.0 ms | 50.3 ms | 70.5 ms | 2.045 | 0 | 0 |
+| `pgperm-fga` | 1 | 461 | 1990 µs | 3291 µs | 4707 µs | 7751 µs | 0.071 | 0 | 0 |
+| `pgperm-fga` | 4 | 894 | 2735 µs | 7807 µs | 42.2 ms | 52.4 ms | 0.117 | 0 | 0 |
+| `pgperm-fga` | 16 | 785 | 10.8 ms | 65.5 ms | 77.8 ms | 101.0 ms | 0.421 | 0 | 0 |
+| `pgperm-cedar` | 1 | 1082 | 844 µs | 1371 µs | 1779 µs | 5703 µs | 0.080 | 0 | 0 |
+| `pgperm-cedar` | 4 | 2595 | 1007 µs | 2241 µs | 22.7 ms | 36.8 ms | 0.103 | 0 | 0 |
+| `pgperm-cedar` | 16 | 2381 | 3665 µs | 43.1 ms | 49.1 ms | 73.8 ms | 0.386 | 0 | 0 |
+| `pgho` | 1 | 1546 | 593 µs | 904 µs | 1070 µs | 11.3 ms | 0.096 | 0 | 0 |
+| `pgho` | 4 | 3310 | 899 µs | 1899 µs | 14.1 ms | 33.4 ms | 0.141 | 0 | 0 |
+| `pgho` | 16 | 3593 | 2533 µs | 9071 µs | 43.1 ms | 57.6 ms | 0.445 | 0 | 0 |
 
 **hierarchy-10t-100u-1000r**
 
@@ -188,6 +215,29 @@ Latencies are client-observed (one round trip per check). `wrong` counts answers
 | `pgho` | 1 | 1474 | 633 µs | 975 µs | 1140 µs | 4155 µs | 0.096 | 0 | 0 |
 | `pgho` | 4 | 3193 | 918 µs | 1996 µs | 14.4 ms | 31.3 ms | 0.144 | 0 | 0 |
 | `pgho` | 16 | 3371 | 2689 µs | 11.3 ms | 43.7 ms | 67.6 ms | 0.454 | 0 | 0 |
+
+**tenant-rbac-100t-10000u-100000r**
+
+| Adapter | Concurrency | Throughput (ops/s) | p50 | p95 | p99 | max | Server ms/call | Wrong | Errors |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `native` | 1 | 1076 | 850 µs | 1298 µs | 1700 µs | 8027 µs | 0.368 | 0 | 0 |
+| `native` | 4 | 2224 | 1185 µs | 2571 µs | 25.2 ms | 40.0 ms | 0.547 | 0 | 0 |
+| `native` | 16 | 2090 | 4111 µs | 45.0 ms | 50.5 ms | 72.4 ms | 1.954 | 0 | 0 |
+| `pgperm-rbac` | 1 | 5877 | 151 µs | 273 µs | 476 µs | 6747 µs | 0.024 | 0 | 0 |
+| `pgperm-rbac` | 4 | 17323 | 211 µs | 377 µs | 520 µs | 16.7 ms | 0.031 | 0 | 0 |
+| `pgperm-rbac` | 16 | 26708 | 489 µs | 1275 µs | 2271 µs | 50.1 ms | 0.070 | 0 | 0 |
+| `pgperm-fga` | 1 | 910 | 1072 µs | 1558 µs | 2085 µs | 6683 µs | 0.051 | 0 | 0 |
+| `pgperm-fga` | 4 | 1901 | 1374 µs | 2867 µs | 29.9 ms | 43.0 ms | 0.071 | 0 | 0 |
+| `pgperm-fga` | 16 | 1524 | 5427 µs | 50.7 ms | 58.2 ms | 76.9 ms | 0.306 | 0 | 0 |
+| `pgperm-cedar` | 1 | 1277 | 744 µs | 1021 µs | 1261 µs | 19.5 ms | 0.066 | 0 | 0 |
+| `pgperm-cedar` | 4 | 2341 | 1156 µs | 2673 µs | 21.5 ms | 30.4 ms | 0.105 | 0 | 0 |
+| `pgperm-cedar` | 16 | 2456 | 3527 µs | 42.5 ms | 48.4 ms | 91.8 ms | 0.359 | 0 | 0 |
+| `pgho` | 1 | 1572 | 584 µs | 1008 µs | 1209 µs | 12.8 ms | 0.086 | 0 | 0 |
+| `pgho` | 4 | 3986 | 780 µs | 1649 µs | 5591 µs | 30.3 ms | 0.115 | 0 | 0 |
+| `pgho` | 16 | 4292 | 2125 µs | 6919 µs | 40.7 ms | 59.6 ms | 0.345 | 0 | 0 |
+| `basejump` | 1 | 4002 | 215 µs | 437 µs | 631 µs | 6135 µs | 0.034 | 0 | 0 |
+| `basejump` | 4 | 12241 | 298 µs | 535 µs | 687 µs | 12.8 ms | 0.041 | 0 | 0 |
+| `basejump` | 16 | 11901 | 889 µs | 2515 µs | 18.4 ms | 38.6 ms | 0.160 | 0 | 0 |
 
 **tenant-rbac-10t-100u-1000r**
 
@@ -216,6 +266,19 @@ Latencies are client-observed (one round trip per check). `wrong` counts answers
 
 One request = begin, `set local role authenticated`, set subject, `select count(*)` over the protected table, commit.
 
+**hierarchy-100t-10000u-100000r**
+
+| Adapter | Concurrency | Throughput (ops/s) | p50 | p95 | p99 | max | Server ms/call | Wrong | Errors |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `native` | 1 | 77 | 12.8 ms | 14.9 ms | 19.3 ms | 23.1 ms | – | 0 | 0 |
+| `native` | 16 | 159 | 100.0 ms | 176.0 ms | 191.9 ms | 268.0 ms | – | 0 | 0 |
+| `pgperm-fga` | 1 | 0.4 | 2533.4 ms | 2666.5 ms | 2666.5 ms | 2666.5 ms | – | 0 | 0 |
+| `pgperm-fga` | 16 | – | – | – | – | – | – | 0 | 16 |
+| `pgperm-cedar` | 1 | 211 | 4491 µs | 6503 µs | 7615 µs | 15.2 ms | – | 0 | 0 |
+| `pgperm-cedar` | 16 | 458 | 23.1 ms | 74.2 ms | 87.4 ms | 106.7 ms | – | 0 | 0 |
+| `pgho` | 1 | 0.4 | 2920.4 ms | 2969.6 ms | 2969.6 ms | 2969.6 ms | – | 0 | 0 |
+| `pgho` | 16 | – | – | – | – | – | – | 0 | 16 |
+
 **hierarchy-10t-100u-1000r**
 
 | Adapter | Concurrency | Throughput (ops/s) | p50 | p95 | p99 | max | Server ms/call | Wrong | Errors |
@@ -228,6 +291,23 @@ One request = begin, `set local role authenticated`, set subject, `select count(
 | `pgperm-cedar` | 16 | 1918 | 6379 µs | 27.4 ms | 35.6 ms | 46.3 ms | – | 0 | 0 |
 | `pgho` | 1 | 27 | 35.3 ms | 47.9 ms | 51.8 ms | 53.0 ms | – | 0 | 0 |
 | `pgho` | 16 | 51 | 300.3 ms | 496.1 ms | 574.0 ms | 596.5 ms | – | 0 | 0 |
+
+**tenant-rbac-100t-10000u-100000r**
+
+| Adapter | Concurrency | Throughput (ops/s) | p50 | p95 | p99 | max | Server ms/call | Wrong | Errors |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `native` | 1 | 82 | 11.6 ms | 16.8 ms | 19.3 ms | 22.1 ms | – | 0 | 0 |
+| `native` | 16 | 184 | 92.4 ms | 150.7 ms | 179.1 ms | 209.3 ms | – | 0 | 0 |
+| `pgperm-rbac` | 1 | 1178 | 806 µs | 1150 µs | 1520 µs | 7947 µs | – | 0 | 0 |
+| `pgperm-rbac` | 16 | 6527 | 2255 µs | 4127 µs | 6275 µs | 28.0 ms | – | 0 | 0 |
+| `pgperm-fga` | 1 | 0.5 | 2435.1 ms | 2476.0 ms | 2476.0 ms | 2476.0 ms | – | 0 | 0 |
+| `pgperm-fga` | 16 | – | – | – | – | – | – | 0 | 16 |
+| `pgperm-cedar` | 1 | 224 | 4023 µs | 7019 µs | 7803 µs | 10.9 ms | – | 0 | 0 |
+| `pgperm-cedar` | 16 | 374 | 31.6 ms | 84.0 ms | 102.0 ms | 172.0 ms | – | 0 | 0 |
+| `pgho` | 1 | 0.5 | 2297.9 ms | 2510.8 ms | 2510.8 ms | 2510.8 ms | – | 0 | 0 |
+| `pgho` | 16 | – | – | – | – | – | – | 0 | 16 |
+| `basejump` | 1 | 136 | 7187 µs | 9703 µs | 13.2 ms | 14.7 ms | – | 0 | 0 |
+| `basejump` | 16 | 378 | 30.0 ms | 82.8 ms | 97.1 ms | 166.8 ms | – | 0 | 0 |
 
 **tenant-rbac-10t-100u-1000r**
 
@@ -261,6 +341,18 @@ p50 latency; E = the check returned an error.
 
 | Dataset | Adapter | Operation | Ops | p50 | p99 | Errors | Notes |
 |---|---|---|---:|---:|---:|---:|---|
+| hierarchy-100t-10000u-100000r | `native` | grant | 200 | 465 µs | 1152 µs | 0 |  |
+| hierarchy-100t-10000u-100000r | `pgperm-fga` | grant | 200 | 968 µs | 3539 µs | 0 |  |
+| hierarchy-100t-10000u-100000r | `pgperm-cedar` | grant | 200 | 1678 µs | 4615 µs | 0 |  |
+| hierarchy-100t-10000u-100000r | `pgho` | grant | 200 | 2010 µs | 6955 µs | 0 |  |
+| hierarchy-100t-10000u-100000r | `native` | reparent | 40 | 1053 µs | 2251 µs | 0 | avg subtree 110 resources; wrong after moves: 0 |
+| hierarchy-100t-10000u-100000r | `pgperm-fga` | reparent | 40 | 2657 µs | 5023 µs | 0 | avg subtree 110 resources; wrong after moves: 0 |
+| hierarchy-100t-10000u-100000r | `pgperm-cedar` | reparent | 40 | 1946 µs | 5075 µs | 0 | avg subtree 110 resources; wrong after moves: 0 |
+| hierarchy-100t-10000u-100000r | `pgho` | reparent | 40 | 5119 µs | 9415 µs | 0 | avg subtree 110 resources; wrong after moves: 0 |
+| hierarchy-100t-10000u-100000r | `native` | revoke | 200 | 443 µs | 781 µs | 0 |  |
+| hierarchy-100t-10000u-100000r | `pgperm-fga` | revoke | 200 | 1041 µs | 3103 µs | 0 |  |
+| hierarchy-100t-10000u-100000r | `pgperm-cedar` | revoke | 200 | 25.3 ms | 37.2 ms | 0 |  |
+| hierarchy-100t-10000u-100000r | `pgho` | revoke | 200 | 336.6 ms | 439.3 ms | 0 |  |
 | hierarchy-10t-100u-1000r | `native` | grant | 200 | 355 µs | 634 µs | 0 |  |
 | hierarchy-10t-100u-1000r | `pgperm-fga` | grant | 200 | 1254 µs | 4923 µs | 0 |  |
 | hierarchy-10t-100u-1000r | `pgperm-cedar` | grant | 200 | 1914 µs | 5387 µs | 0 |  |
@@ -273,6 +365,18 @@ p50 latency; E = the check returned an error.
 | hierarchy-10t-100u-1000r | `pgperm-fga` | revoke | 200 | 1416 µs | 3527 µs | 0 |  |
 | hierarchy-10t-100u-1000r | `pgperm-cedar` | revoke | 200 | 1588 µs | 4631 µs | 0 |  |
 | hierarchy-10t-100u-1000r | `pgho` | revoke | 200 | 6579 µs | 11.3 ms | 0 |  |
+| tenant-rbac-100t-10000u-100000r | `native` | grant | 200 | 418 µs | 804 µs | 0 |  |
+| tenant-rbac-100t-10000u-100000r | `pgperm-rbac` | grant | 196 | 397 µs | 976 µs | 0 |  |
+| tenant-rbac-100t-10000u-100000r | `pgperm-fga` | grant | 200 | 1240 µs | 4291 µs | 0 |  |
+| tenant-rbac-100t-10000u-100000r | `pgperm-cedar` | grant | 200 | 1745 µs | 4263 µs | 0 |  |
+| tenant-rbac-100t-10000u-100000r | `pgho` | grant | 200 | 1881 µs | 5487 µs | 0 |  |
+| tenant-rbac-100t-10000u-100000r | `basejump` | grant | 196 | 485 µs | 1638 µs | 0 |  |
+| tenant-rbac-100t-10000u-100000r | `native` | revoke | 200 | 417 µs | 898 µs | 0 |  |
+| tenant-rbac-100t-10000u-100000r | `pgperm-rbac` | revoke | 196 | 352 µs | 764 µs | 0 |  |
+| tenant-rbac-100t-10000u-100000r | `pgperm-fga` | revoke | 200 | 1307 µs | 3031 µs | 0 |  |
+| tenant-rbac-100t-10000u-100000r | `pgperm-cedar` | revoke | 200 | 10.5 ms | 16.8 ms | 0 |  |
+| tenant-rbac-100t-10000u-100000r | `pgho` | revoke | 200 | 173.8 ms | 241.4 ms | 0 |  |
+| tenant-rbac-100t-10000u-100000r | `basejump` | revoke | 196 | 371 µs | 786 µs | 0 |  |
 | tenant-rbac-10t-100u-1000r | `native` | grant | 200 | 379 µs | 1059 µs | 0 |  |
 | tenant-rbac-10t-100u-1000r | `pgperm-rbac` | grant | 183 | 681 µs | 1552 µs | 0 |  |
 | tenant-rbac-10t-100u-1000r | `pgperm-fga` | grant | 200 | 1221 µs | 3997 µs | 0 |  |
@@ -288,18 +392,18 @@ p50 latency; E = the check returned an error.
 
 ## Assessment
 
-Weighted model from the project plan. Functional, security/correctness and performance scores are computed from the results above; the last three are judgements recorded in `docs/judgement.json` (assessed by the lab's first iteration (Claude Code), from the upstream repositories at the pinned commits; revise as the team gains experience). Performance basis: tenant-rbac-10t-100u-1000r: checks at 16 connections and RLS reads at 1 connection. An adapter that fails any security gate check is not ranked.
+Weighted model from the project plan. Functional, security/correctness and performance scores are computed from the results above; the last three are judgements recorded in `docs/judgement.json` (assessed by the lab's first iteration (Claude Code), from the upstream repositories at the pinned commits; revise as the team gains experience). Performance basis: tenant-rbac-100t-10000u-100000r: checks at 16 connections and RLS reads at 1 connection. An adapter that fails any security gate check is not ranked.
 
 | Adapter | Functional (25%) | Security & correctness (25%) | Performance (20%) | Developer experience (judged) (15%) | Maintainability (judged) (10%) | Operations (judged) (5%) | Weighted total |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `native` | 8.2 | 10.0 | 5.6 | 5.0 | 4.0 | 9.0 | **7.3** |
+| `native` | 8.2 | 10.0 | 4.3 | 5.0 | 4.0 | 9.0 | **7.0** |
 | `pgperm-rbac` | 3.5 | 10.0 | 10.0 | 8.0 | 8.0 | 8.0 | **7.8** |
-| `pgperm-fga` | 8.2 | 9.7 | 2.8 | 6.0 | 8.0 | 7.0 | **7.1** |
-| `pgperm-cedar` | 9.4 | 10.0 | 6.4 | 7.0 | 8.0 | 7.0 | **8.3** |
-| `pgho` | 7.1 | 10.0 | 3.7 | 6.0 | 5.0 | 8.0 | **6.8** |
-| `basejump` | 3.2 | 10.0 | 8.6 | 8.0 | 6.0 | 6.0 | **7.1** |
+| `pgperm-fga` | 8.2 | 9.7 | 0.0 | 6.0 | 8.0 | 7.0 | **6.5** |
+| `pgperm-cedar` | 9.4 | 10.0 | 5.6 | 7.0 | 8.0 | 7.0 | **8.2** |
+| `pgho` | 7.1 | 10.0 | 0.0 | 6.0 | 5.0 | 8.0 | **6.1** |
+| `basejump` | 3.2 | 10.0 | 6.8 | 8.0 | 6.0 | 6.0 | **6.8** |
 
-Overall order: `pgperm-cedar` 8.3 › `pgperm-rbac` 7.8 › `native` 7.3 › `basejump` 7.1 › `pgperm-fga` 7.1 › `pgho` 6.8.
+Overall order: `pgperm-cedar` 8.2 › `pgperm-rbac` 7.8 › `native` 7.0 › `basejump` 6.8 › `pgperm-fga` 6.5 › `pgho` 6.1.
 
 Rationale for the judged scores:
 
@@ -313,7 +417,7 @@ Rationale for the judged scores:
 ### Leaders by question (measured)
 
 - Highest tenant-RBAC check throughput: `pgperm-rbac` (tenant-rbac-10t-100u-1000r), 27146 checks/s
-- Highest hierarchy check throughput: `pgho` (hierarchy-10t-100u-1000r), 3371 checks/s
+- Highest hierarchy check throughput: `pgho` (hierarchy-100t-10000u-100000r), 3593 checks/s
 - Fastest RLS-protected reads, tenant RBAC: `pgperm-rbac` (tenant-rbac-10t-100u-1000r), 1526 requests/s on one connection
 - Fastest RLS-protected reads, hierarchy: `pgperm-cedar` (hierarchy-10t-100u-1000r), 705 requests/s on one connection
 - Deepest chain answered without error, fastest first: `pgho` 453 µs, `native` 1279 µs, `pgperm-cedar` 1390 µs

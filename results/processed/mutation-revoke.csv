@@ -1,4 +1,14 @@
 experiment,adapter,dataset,param_name,param,duration_s,ops,errors,wrong,throughput,p50_us,p90_us,p95_us,p99_us,max_us,mean_us
+mutation.revoke,native,hierarchy-100t-10000u-100000r,ops,200,0,200,0,0,0.00,443,591,678,781,900,459.2
+mutation.revoke,pgho,hierarchy-100t-10000u-100000r,ops,200,0,200,0,0,0.00,336639,386047,405759,439295,445439,346439.7
+mutation.revoke,pgperm-cedar,hierarchy-100t-10000u-100000r,ops,200,0,200,0,0,0.00,25279,31311,33311,37247,47039,25833.4
+mutation.revoke,pgperm-fga,hierarchy-100t-10000u-100000r,ops,200,0,200,0,0,0.00,1041,1663,2041,3103,4331,1210.3
+mutation.revoke,basejump,tenant-rbac-100t-10000u-100000r,ops,196,0,196,0,0,0.00,371,556,610,786,814,402.2
+mutation.revoke,native,tenant-rbac-100t-10000u-100000r,ops,200,0,200,0,0,0.00,417,575,669,898,3383,466.6
+mutation.revoke,pgho,tenant-rbac-100t-10000u-100000r,ops,200,0,200,0,0,0.00,173823,202111,212479,241407,247679,179267.2
+mutation.revoke,pgperm-cedar,tenant-rbac-100t-10000u-100000r,ops,200,0,200,0,0,0.00,10511,14983,16039,16815,34047,11297.7
+mutation.revoke,pgperm-fga,tenant-rbac-100t-10000u-100000r,ops,200,0,200,0,0,0.00,1307,1778,2485,3031,3849,1443.3
+mutation.revoke,pgperm-rbac,tenant-rbac-100t-10000u-100000r,ops,196,0,196,0,0,0.00,352,469,655,764,782,375.4
 mutation.revoke,native,tenant-rbac-10t-100u-1000r,ops,200,0,200,0,0,0.00,375,574,703,770,912,405.9
 mutation.revoke,pgperm-rbac,tenant-rbac-10t-100u-1000r,ops,183,0,183,0,0,0.00,603,804,1030,1215,1235,593.7
 mutation.revoke,pgperm-fga,tenant-rbac-10t-100u-1000r,ops,200,0,200,0,0,0.00,1344,1670,1958,3237,3445,1416.3
