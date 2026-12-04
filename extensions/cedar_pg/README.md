@@ -10,7 +10,7 @@
 
 It is the experiment that `docs/findings.md` proposed as "`pg_cedar`-style native extensions". The lab drives it through the `cedar-pg` adapter (`crates/adapter-cedar-pg`), with the same entity and template mapping as `pgperm-cedar`. Results are in [`docs/cedar-pg.md`](../../docs/cedar-pg.md).
 
-**Status: research prototype.** It passes the lab's conformance suite and security gate, but it has no upgrade scripts. The storage format version is 1.
+**Status: research prototype.** It passes the lab's conformance suite and security gate. The extension version is 0.2.0, upgradable from 0.1.0 with `ALTER EXTENSION cedar_pg UPDATE` (see [Upgrades](#upgrades)). The storage format version is 1.
 
 ## Build and install
 
@@ -21,7 +21,10 @@ cargo install --locked cargo-pgrx --version 0.19.5
 cargo pgrx init --pg16 $(which pg_config)          # or --pg17 ...
 cd extensions/cedar_pg
 cargo pgrx install --release --pg-config $(which pg_config) --features pg16 --no-default-features
+# add --sudo when the server's lib and share directories are not writable by you
 ```
+
+`cargo pgrx install` (and `cargo pgrx package`) writes the `.so`, the control file and the generated `cedar_pg--0.2.0.sql`, and copies the hand-written upgrade scripts `sql/cedar_pg--A--B.sql` next to them. Nothing else is needed for `ALTER EXTENSION ... UPDATE` to find them.
 
 PostgreSQL 13 to 18 are feature flags (`pg13` … `pg18`); `pg16` is the default. `docker/postgres-cedar-pg.Dockerfile` builds the lab's PostgreSQL 17 image with the extension preinstalled.
 
@@ -36,6 +39,14 @@ Regression test (run it in a scratch database; it stops at the first failed asse
 ```sh
 createdb cedar_smoke && psql -X -v ON_ERROR_STOP=1 -d cedar_smoke -f tests/smoke.sql
 ```
+
+Upgrade test (needs the libpq variables for a superuser, and write access to the server's extension directory, or `SUDO=sudo`; it creates and leaves the scratch databases `cedar_upgrade` and `cedar_upgrade_fresh`):
+
+```sh
+PG_CONFIG=$(which pg_config) tests/upgrade.sh
+```
+
+CI (`.github/workflows/cedar-pg.yml`) runs both on PostgreSQL 16 and 17, plus `lab --adapter cedar-pg conformance` on 16.
 
 ## Tour
 
@@ -106,6 +117,9 @@ select set_config('cedar.principal', 'User::"bob"', true);
 | `put_policy(id, p)`, `delete_policy(id)`, `link(id, template, principal, resource)`, `unlink(id)` | | admin only |
 | `uid(type, id)`, `uid_id(uid)`, `uid_type(uid)`, `canonical_uid(uid)` | `text` | build, split and normalise `Type::"id"` |
 | `reset_cache()` | | drop this backend's policy cache |
+| `policy_format_version(p)` | `integer` | storage format version (`v`) of a stored value |
+| `policy_reencode(p)` | `cedar_policy` | the value in the current storage format, EST re-emitted by the current Cedar crate |
+| `reencode_policies()` | `bigint` | rewrite `cedar.policies` with `policy_reencode`; returns rows changed; admin only |
 
 Tables: `cedar.policies` (id, policy, enabled), `cedar.links` (template links), `cedar.entities` and `cedar.entity_parents`, `cedar.schemas`. No privileges are granted on them. Every function that reads them, other than the `*_current` wrappers, is revoked from `PUBLIC`.
 
@@ -123,10 +137,38 @@ Tables: `cedar.policies` (id, policy, enabled), `cedar.links` (template links), 
 
 **Failing closed.** If policies or entities cannot be loaded, or a stored policy is unreadable, the function raises an error rather than returning a decision. A policy that errors during evaluation is skipped, as Cedar specifies, and the error is reported in `is_authorized`. With no `cedar.principal` set, the `*_current` functions deny and list nothing.
 
+## Upgrades
+
+Install the new build (`cargo pgrx install`, or the new package), then in every database that has the extension:
+
+```sql
+alter extension cedar_pg update;          -- 0.1.0 -> 0.2.0, runs sql/cedar_pg--0.1.0--0.2.0.sql
+select extversion from pg_extension where extname = 'cedar_pg';
+```
+
+Installing replaces `cedar_pg.so` at once, while each database keeps its old SQL definitions until it is updated. So a new library must keep serving every older version's SQL: a C function that an older install script references keeps its symbol and its argument and return types. A function whose SQL signature changes is dropped and recreated by the upgrade script. 0.2.0 changes no existing signature; it adds `policy_format_version`, `policy_reencode` and `reencode_policies`. `tests/upgrade.sh` creates the extension at 0.1.0 from a frozen copy of its install script (`tests/fixtures/cedar_pg--0.1.0.sql`), loads policies, templates, links, entities and a schema, records every decision, updates, and requires the same decisions, listings, validation and introspection results. It also requires that the upgraded extension's catalog (functions, flags, privileges, tables, indexes, triggers, comments) matches a fresh `CREATE EXTENSION`, and that `tests/smoke.sql` passes on the fresh one.
+
+**Storage format.** `cedar_policy` and `cedar_schema` values carry a format version, `v` (currently 1 for both), in their CBOR encoding. Every function that reads a value checks `v` and raises an error for a version it does not know, rather than guessing. The format version changes only when the stored layout changes: fields added, removed or reinterpreted. A new Rust function or SQL object does not change it. When it does change:
+
+1. Bump `POLICY_FORMAT` or `SCHEMA_FORMAT` in `src/types.rs`. Keep decoding every older version, and convert older values to the new layout in `policy_reencode` (for policies).
+2. In the upgrade script, after the functions it needs exist, migrate the stored values: `select cedar.reencode_policies();` for `cedar.policies`, and the equivalent for `cedar.schemas` and any user table with a cedar column.
+3. Extend `tests/upgrade.sh` to check that the values are in the new format and that the decisions are unchanged.
+
+`select cedar.policy_format_version(policy), count(*) from cedar.policies group by 1` shows which formats are stored.
+
+**Cedar crate upgrades.** The EST (Cedar's JSON policy format) is what is stored and what every function rebuilds the AST from, so a newer `cedar-policy` crate can read policies stored by an older one as long as Cedar keeps the EST compatible, which it documents as a stable interchange format. A Cedar upgrade still has to be checked against real stores, because its parser or validator may accept or reject things differently:
+
+1. Re-validate. For each schema, `select * from cedar.validate_policies((select schema from cedar.schemas where id = '...'))` must return no new errors. Stored policies that the new crate can no longer read make `policy_reencode`, and therefore the step below, raise an error, instead of the first authorization request that loads them.
+2. Re-emit. `select cedar.reencode_policies();` rebuilds each policy's AST with the new crate and stores the EST that the crate emits. It rewrites only rows whose EST changes, and returns how many it rewrote; 0 means the new crate emits the same EST. If the EST format changed, put this call in the upgrade script so every database is migrated by `ALTER EXTENSION ... UPDATE`.
+3. Run `tests/upgrade.sh` and the lab's conformance suite; both must still pass unchanged.
+
+**Adding to an upgrade script.** `sql/cedar_pg--0.1.0--0.2.0.sql` has one section per batch of work (`-- == Batch: <name> ==`), and `tests/upgrade/after.sql` has the matching sections for their checks. Copy new definitions from `cargo pgrx schema` output, keep `MODULE_PATHNAME`, schema-qualify names, and give every new function the same `REVOKE`/`GRANT` as the `storage_and_privileges` block in `src/lib.rs`; the catalog comparison in `tests/upgrade.sh` fails on any difference, including whitespace in SQL function bodies. The next release starts a new script, `cedar_pg--0.2.0--0.3.0.sql`, and a frozen `tests/fixtures/cedar_pg--0.2.0.sql`.
+
 ## Known limits and next steps
 
 - **The principal is a session setting.** It is the same trust model as every adapter in the lab: safe behind PostgREST or a backend that sets it, unsafe when clients run arbitrary SQL.
 - **SPI planning.** About half of a check's server time is in SPI. Most of that is re-planning `= any($1)` lookups as custom plans. Forcing generic plans, or a materialised ancestor closure, should help.
 - **Cache rebuilds.** Any policy or link change makes each backend rebuild its whole cache on next use. That is fine for 20,000 links. Incremental maintenance would be needed for very large or very write-heavy policy stores.
 - **No schema at evaluation time.** Requests and entities are not validated against a schema while they are evaluated. `validate_policies` is a separate step, and a trigger could enforce it.
-- **Not done yet.** Upgrade scripts, `cedar_entity` and `cedar_policyset` types, policy-change impact analysis (comparing decisions under old and new policy sets on recorded requests), and partial evaluation for listing over attribute-only policies.
+- **Schemas have no re-encode function.** `cedar_schema` stores only its source text, which is re-parsed on use, so nothing needs migrating at format version 1. A future schema format change would need its own migration.
+- **Not done yet.** `cedar_entity` and `cedar_policyset` types, policy-change impact analysis (comparing decisions under old and new policy sets on recorded requests), and partial evaluation for listing over attribute-only policies.

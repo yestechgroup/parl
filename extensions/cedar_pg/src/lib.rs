@@ -126,6 +126,28 @@ language sql set search_path = pg_catalog, pg_temp as $$
     select count(*) from d;
 $$;
 
+-- Rewrite stored policies in the current storage format, re-emitting each EST with the Cedar
+-- crate this library was built with. Only rows whose stored value changes are updated. Returns
+-- the number of rows rewritten. Run it after an upgrade that changes the storage format or the
+-- Cedar crate (see README.md, "Upgrades").
+create function cedar.reencode_policies() returns bigint
+language sql set search_path = pg_catalog, pg_temp as $$
+    with r as (
+        select p.id, cedar.policy_reencode(p.policy) as policy,
+               cedar.policy_format_version(p.policy) as old_v
+          from cedar.policies p
+    ), u as (
+        update cedar.policies p set policy = r.policy
+          from r
+         where p.id = r.id
+           and case when r.old_v <> cedar.policy_format_version(r.policy) then true
+                    -- Only compare ESTs once the old value is known to be in the current format.
+                    else cedar.policy_json(r.policy) is distinct from cedar.policy_json(p.policy) end
+        returning 1
+    )
+    select count(*) from u;
+$$;
+
 -- ------------------------------------------------------------------------------------------
 -- The current principal, for RLS. The application (PostgREST, a backend) sets it per
 -- transaction: select set_config('cedar.principal', 'User::"alice"', true);
@@ -181,6 +203,7 @@ grant execute on function
     cedar.policy_actions(cedar.cedar_policy), cedar.policy_entity_types(cedar.cedar_policy),
     cedar.policy_attributes(cedar.cedar_policy), cedar.policy_annotations(cedar.cedar_policy),
     cedar.policy_equivalent(cedar.cedar_policy, cedar.cedar_policy),
+    cedar.policy_format_version(cedar.cedar_policy), cedar.policy_reencode(cedar.cedar_policy),
     cedar.schema_json(cedar.cedar_schema), cedar.schema_text(cedar.cedar_schema),
     cedar.schema_entity_types(cedar.cedar_schema), cedar.schema_actions(cedar.cedar_schema),
     cedar.validate(cedar.cedar_policy, cedar.cedar_schema), cedar.is_valid(cedar.cedar_policy, cedar.cedar_schema)

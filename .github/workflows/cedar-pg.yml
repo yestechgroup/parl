@@ -1,0 +1,154 @@
+# Build the cedar_pg extension (extensions/cedar_pg) for each supported PostgreSQL major version,
+# install it into a throwaway cluster and run its tests:
+#
+#   * tests/smoke.sql   the extension's regression test
+#   * tests/upgrade.sh  CREATE EXTENSION at 0.1.0, load policies, ALTER EXTENSION UPDATE, check
+#                       the decisions are unchanged and the result matches a fresh install
+#   * lab conformance   (pg16 only) the lab's scenarios, RLS and random checks against the oracle
+#
+# PostgreSQL comes from the PGDG apt repository, so both server and headers match per version.
+name: cedar_pg
+
+on:
+  push:
+    paths:
+      - "extensions/cedar_pg/**"
+      - "crates/adapter-cedar-pg/**"
+      - ".github/workflows/cedar-pg.yml"
+  pull_request:
+    paths:
+      - "extensions/cedar_pg/**"
+      - "crates/adapter-cedar-pg/**"
+      - ".github/workflows/cedar-pg.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cedar-pg-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  PGRX_VERSION: 0.19.5
+  # The throwaway cluster. A non-default port keeps clear of any cluster the runner image or the
+  # PGDG packages start on 5432.
+  PGHOST: localhost
+  PGPORT: "5440"
+  PGUSER: postgres
+  PGPASSWORD: postgres
+  LAB_DATABASE_URL: postgres://postgres:postgres@localhost:5440/postgres
+
+jobs:
+  extension:
+    name: pg${{ matrix.pg }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        pg: [16, 17]
+    env:
+      PG_CONFIG: /usr/lib/postgresql/${{ matrix.pg }}/bin/pg_config
+      PGBIN: /usr/lib/postgresql/${{ matrix.pg }}/bin
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install PostgreSQL ${{ matrix.pg }} and build dependencies (PGDG)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y --no-install-recommends \
+            "postgresql-${{ matrix.pg }}" "postgresql-server-dev-${{ matrix.pg }}" \
+            build-essential clang libclang-dev pkg-config
+          "$PG_CONFIG" --version
+
+      - name: Install the pinned Rust toolchain (rust-toolchain.toml)
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - name: Cache cargo-pgrx
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/cargo-pgrx
+          key: cargo-pgrx-${{ env.PGRX_VERSION }}-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml') }}
+
+      - name: Cache the cargo registry and the extension build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            extensions/cedar_pg/target
+          key: cedar-pg-build-${{ runner.os }}-pg${{ matrix.pg }}-${{ hashFiles('rust-toolchain.toml', 'extensions/cedar_pg/Cargo.lock') }}
+          restore-keys: |
+            cedar-pg-build-${{ runner.os }}-pg${{ matrix.pg }}-
+
+      - name: Install cargo-pgrx ${{ env.PGRX_VERSION }}
+        run: |
+          if ! cargo pgrx --version 2>/dev/null | grep -qF "$PGRX_VERSION"; then
+            cargo install --locked --force cargo-pgrx --version "$PGRX_VERSION"
+          fi
+          cargo pgrx --version
+
+      - name: cargo pgrx init
+        run: cargo pgrx init --pg${{ matrix.pg }} "$PG_CONFIG"
+
+      - name: Build and install the extension
+        working-directory: extensions/cedar_pg
+        run: |
+          cargo pgrx install --release --sudo --pg-config "$PG_CONFIG" \
+            --no-default-features --features pg${{ matrix.pg }}
+          ls -l "$("$PG_CONFIG" --sharedir)"/extension/cedar_pg*
+
+      - name: Start a throwaway cluster
+        run: |
+          echo postgres > "$RUNNER_TEMP/pwfile"
+          "$PGBIN/initdb" -D "$RUNNER_TEMP/pgdata" -U postgres --pwfile="$RUNNER_TEMP/pwfile" \
+            --auth-local=trust --auth-host=scram-sha-256 --encoding=UTF8 --locale=C.UTF-8
+          "$PGBIN/pg_ctl" -D "$RUNNER_TEMP/pgdata" -l "$RUNNER_TEMP/postgres.log" -w start \
+            -o "-p $PGPORT -k $RUNNER_TEMP -c listen_addresses=localhost"
+          psql -X -Atc 'select version()'
+
+      - name: Smoke test (tests/smoke.sql)
+        run: |
+          createdb cedar_smoke
+          psql -X -v ON_ERROR_STOP=1 -d cedar_smoke -f extensions/cedar_pg/tests/smoke.sql
+
+      - name: Upgrade test (tests/upgrade.sh)
+        env:
+          SUDO: sudo
+        run: extensions/cedar_pg/tests/upgrade.sh
+
+      # Conformance needs only one server version; it also builds the lab CLI (root workspace).
+      - name: Cache the lab build
+        if: matrix.pg == 16
+        uses: actions/cache@v4
+        with:
+          path: target
+          key: lab-build-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
+          restore-keys: |
+            lab-build-${{ runner.os }}-
+
+      - name: Lab conformance (cedar-pg adapter)
+        if: matrix.pg == 16
+        run: |
+          scripts/fetch-upstream.sh
+          cargo build --release --locked -p benchmark-runner
+          out="$RUNNER_TEMP/conformance.json"
+          ./target/release/lab --adapter cedar-pg conformance --out "$out"
+          # `lab conformance` reports failures but exits 0; fail the job on any of them.
+          jq -e '
+            [.conformance[] | .scenarios[] | select(.status != "passed" and .status != "skipped")] as $bad
+            | [.conformance[] | .random | (.failures + .errors)[]] as $random
+            | [.security[] | .checks[] | select(.gate and .status != "pass")] as $gate
+            | ([.conformance[] | .scenarios[] | select(.status == "passed")] | length) as $passed
+            | if ($bad | length) > 0 or ($random | length) > 0 or ($gate | length) > 0 or $passed == 0
+              then ("conformance failed: \($bad | length) scenario failures, \($random | length) random mismatches or errors, \($gate | length) security gate failures, \($passed) passed\n" | halt_error(1))
+              else "conformance passed: \($passed) scenarios and RLS cases, \([.conformance[] | .random.checks] | add) random checks, 0 mismatches"
+              end' "$out"
+
+      - name: PostgreSQL log
+        if: always()
+        run: cat "$RUNNER_TEMP/postgres.log" 2>/dev/null || true
