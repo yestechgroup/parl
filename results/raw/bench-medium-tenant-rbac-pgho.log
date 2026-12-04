@@ -1,1 +1,10 @@
 == dataset tenant-rbac-100t-10000u-100000r: 10000 users, 0 teams, 100000 resources, 10991 grants, 0 denies
+   pgho           loaded in 6.4s, database 84.9 MB
+   pgho           checks c=1        1572 ops/s  p50     584µs  p99     1209µs  wrong 0 errors 0
+   pgho           checks c=4        3986 ops/s  p50     780µs  p99     5591µs  wrong 0 errors 0
+   pgho           checks c=16       4292 ops/s  p50    2125µs  p99    40735µs  wrong 0 errors 0
+   pgho           rls    c=1         0.5 req/s  p50 2297855µs  p99  2510847µs  wrong 0 errors 0
+   pgho           rls    c=16        0.0 req/s  p50       0µs  p99        0µs  wrong 0 errors 16
+   pgho           mutation.grant         p50    1881µs  p99     5487µs  errors 0
+   pgho           mutation.revoke        p50  173823µs  p99   241407µs  errors 0
+wrote ./results/raw/bench-medium-tenant-rbac-pgho.json
