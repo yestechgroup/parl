@@ -13,7 +13,7 @@
                  │ install · reset · load · apply(mutation) · check · list ·       │
                  │ install_rls · subject_sql · escalation_probes · info()          │
                  └──┬──────────┬──────────┬──────────┬──────────┬──────────┬───────┘
-                 native  pgperm-rbac pgperm-fga pgperm-cedar   pgho     basejump
+                 native  pgperm-rbac pgperm-fga pgperm-cedar   pgho     basejump   (+ cedar-pg, see docs/cedar-pg.md)
                     │          └──────────┴──────────┘           │          │
                     ▼                     ▼                       ▼          ▼
               PostgreSQL 17 (Docker, pinned digest), one database per adapter: lab_<id>
@@ -79,6 +79,7 @@ Every check is **one round trip**. Where a project reads the subject from a tran
 | pgperm-cedar | `id = any (array(select permissions.cedar_list_resources_current('Action::"read"', 'Resource')))` |
 | pgho | `has_action_permission(principal('user', auth.uid()), action('read'), resource(...))` per row, as in its README |
 | basejump | `tenant_uid in (select basejump.get_accounts_with_role(...) ...)` per role |
+| cedar-pg | `id = any (array(select cedar.list_resources_current('Action::"read"', 'Resource')))` |
 
 The harness reads as `authenticated` and sets the subject with `subject_sql`.
 

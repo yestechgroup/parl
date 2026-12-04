@@ -1,0 +1,7 @@
+comment = 'Cedar policies, schemas and authorization as PostgreSQL types'
+default_version = '@CARGO_VERSION@'
+module_pathname = 'cedar_pg'
+schema = cedar
+relocatable = false
+superuser = true
+trusted = false

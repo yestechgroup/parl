@@ -10,10 +10,11 @@ A reproducible Rust lab that compares in-database authorization approaches for P
 | `pgperm-cedar` | pg_permissions Cedar API (`cedar_*`) | same |
 | `pgho` | [pgho_permissions](https://github.com/asghonim/pgho_permissions) | asghonim/pgho_permissions @ `077ab34` (0.0.18) |
 | `basejump` | [Basejump](https://github.com/usebasejump/basejump) accounts and memberships | usebasejump/basejump @ `7a1f95c` |
+| `cedar-pg` | **This lab's own** native Cedar extension (Rust, pgrx, the official `cedar-policy` crate): `cedar_policy` and `cedar_schema` types, in-backend evaluation | [`extensions/cedar_pg`](extensions/cedar_pg) |
 
 The projects solve different problems. Basejump is a SaaS account system with a thin role layer, pgho is a hierarchical permission store, and pg_permissions is a policy engine with three models. The lab does not force them into one shape. Each adapter declares which capabilities it supports natively, by emulation, or not at all, and a scenario only runs on adapters that declare what it needs. Results are reported per capability and per question, not only as one overall rank.
 
-**Results:** [`results/reports/summary.md`](results/reports/summary.md) (tables), `results/reports/charts.html` (interactive charts, open it in a browser), and [`docs/findings.md`](docs/findings.md) (interpretation).
+**Results:** [`results/reports/summary.md`](results/reports/summary.md) (tables), `results/reports/charts.html` (interactive charts, open it in a browser), and [`docs/findings.md`](docs/findings.md) (interpretation). The `cedar-pg` experiment has its own results and write-up in [`docs/cedar-pg.md`](docs/cedar-pg.md), because its extension must be built into the server and it was measured on a different PostgreSQL build.
 
 ## Quick start
 
@@ -45,11 +46,14 @@ crates/
   adapter-pg-permissions/   rbac, fga and cedar adapters (one crate, three ids)
   adapter-pgho-permissions/
   adapter-basejump/
+  adapter-cedar-pg/         the lab's own cedar_pg extension (build it first, see extensions/cedar_pg)
   scenario-suite/           30 named scenarios, random conformance, RLS conformance, security gate
   benchmark-runner/         the `lab` CLI and the performance experiments
   report-generator/         CSV, Markdown summary, Plotly charts, weighted assessment
 migrations/                 Supabase compatibility shim, native control schema
 docker/                     PostgreSQL configuration, runner image
+extensions/cedar_pg/        cedar_pg: Cedar policy and schema types and authorization for PostgreSQL (pgrx)
+experiments/cedar-pg/       raw results and reports for cedar-pg (a separate `--root`)
 docs/                       architecture, methodology, capability matrix, security model, findings, judgement.json
 results/raw|processed|reports
 upstream.lock               pinned upstream commits and checksums
@@ -62,6 +66,7 @@ upstream.lock               pinned upstream commits and checksums
 - [Capability matrix](docs/capability-matrix.md): what each project supports and how the lab maps it.
 - [Security model](docs/security-model.md): the gate, the probes and the observations.
 - [Findings](docs/findings.md): what the numbers say, recommendations, and the next research steps.
+- [cedar-pg](docs/cedar-pg.md): Cedar as first-class PostgreSQL types, evaluated in-process; design, conformance and a head-to-head with `pgperm-cedar`.
 
 ## Licences
 

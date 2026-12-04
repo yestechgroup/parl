@@ -7,10 +7,12 @@ members = [
     "crates/adapter-pg-permissions",
     "crates/adapter-pgho-permissions",
     "crates/adapter-basejump",
+    "crates/adapter-cedar-pg",
     "crates/scenario-suite",
     "crates/report-generator",
     "crates/benchmark-runner",
 ]
+exclude = ["extensions/cedar_pg"]
 
 [workspace.package]
 edition = "2024"
@@ -40,6 +42,7 @@ adapter-native = { path = "crates/adapter-native" }
 adapter-pg-permissions = { path = "crates/adapter-pg-permissions" }
 adapter-pgho-permissions = { path = "crates/adapter-pgho-permissions" }
 adapter-basejump = { path = "crates/adapter-basejump" }
+adapter-cedar-pg = { path = "crates/adapter-cedar-pg" }
 scenario-suite = { path = "crates/scenario-suite" }
 report-generator = { path = "crates/report-generator" }
 

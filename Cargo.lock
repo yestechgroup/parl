@@ -18,6 +18,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "adapter-cedar-pg"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "async-trait",
+ "lab-core",
+ "lab-postgres",
+ "serde_json",
+ "sqlx",
+]
+
+[[package]]
 name = "adapter-native"
 version = "0.1.0"
 dependencies = [
@@ -182,6 +194,7 @@ name = "benchmark-runner"
 version = "0.1.0"
 dependencies = [
  "adapter-basejump",
+ "adapter-cedar-pg",
  "adapter-native",
  "adapter-pg-permissions",
  "adapter-pgho-permissions",

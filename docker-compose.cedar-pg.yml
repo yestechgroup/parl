@@ -1,0 +1,10 @@
+# Overlay: run the lab's PostgreSQL with the cedar_pg extension preinstalled.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.cedar-pg.yml up -d --build postgres
+#   ./target/release/lab --adapter cedar-pg conformance
+services:
+  postgres:
+    image: postgres-permissions-lab/postgres-cedar-pg:17
+    build:
+      context: .
+      dockerfile: docker/postgres-cedar-pg.Dockerfile
