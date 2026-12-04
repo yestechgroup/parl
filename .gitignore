@@ -3,3 +3,4 @@
 /upstream/*.tmp
 /results/raw/*.scratch.json
 .env
+/_site
