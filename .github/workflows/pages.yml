@@ -48,6 +48,7 @@ jobs:
         run: |
           ./target/release/lab report
           ./target/release/lab report --root experiments/cedar-pg
+          ./target/release/lab report --root experiments/cedar-pg-versions
 
       - name: Check committed reports are up to date
         run: |

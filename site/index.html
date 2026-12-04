@@ -22,6 +22,8 @@
       <a href="#performance">Performance</a>
       <a href="#assessment">Assessment</a>
       <a href="#cedar-pg">cedar-pg</a>
+      <a href="#cedar-pg-020">0.2.0</a>
+      <a href="#cedar-features">Features</a>
       <a href="#reading">Reading</a>
     </nav>
     <button class="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">
@@ -120,24 +122,76 @@
     </div></div>
     <p class="callout" id="cedar-note">Measured on a different PostgreSQL build, so these numbers are compared only with each other, not with the sections above.</p>
     <div class="figures" id="cedar-figures" style="margin-top:0"></div>
+    <div id="cedar-assess"></div>
     <h3 class="sub" style="margin-top:72px">Head to head</h3>
     <div class="charts" id="cedar-charts"></div>
   </div></section>
 
-  <section class="block" id="reading"><div class="wrap">
+  <section class="block" id="cedar-pg-020"><div class="wrap">
     <div class="section-head"><div class="num">08</div><div>
+      <h2>cedar-pg 0.2.0: before and after</h2>
+      <p>The same benchmark, the same server settings and the same host, run once against cedar_pg 0.1.0 and once against 0.2.0. Only the extension changed.</p>
+    </div></div>
+    <p class="callout" id="ver-note">Loading the version comparison…</p>
+    <div class="figures" id="ver-figures" style="margin-top:0"></div>
+    <h3 class="sub" style="margin-top:72px">What changed, metric by metric</h3>
+    <div class="table-scroll"><table class="data" id="ver-table"></table></div>
+    <h3 class="sub" style="margin-top:72px">Charts</h3>
+    <div class="charts" id="ver-charts"></div>
+  </div></section>
+
+  <section class="block" id="cedar-features"><div class="wrap">
+    <div class="section-head"><div class="num">09</div><div>
+      <h2>What cedar-pg can do</h2>
+      <p>Cedar as a first-class PostgreSQL type system: typed policies, introspection, in-backend decisions and row level security, and, new in 0.2.0, the work tracked in <a href="https://github.com/yestechgroup/parl/issues/2">epic #2</a>. The <a href="https://github.com/yestechgroup/parl/blob/main/extensions/cedar_pg/README.md">extension README</a> has the full SQL reference.</p>
+    </div></div>
+    <div class="cards">
+      <div class="card feat"><div class="impl">Policies and schemas are types</div><p class="model"><code>cedar_policy</code> and <code>cedar_schema</code> are parsed on input, so malformed Cedar never reaches a table. Values are stored in a versioned binary format with the original text.</p><pre class="snip">insert into cedar.policies (id, policy) values
+  (&#x27;viewer&#x27;, &#x27;permit (principal == ?principal,
+     action == Action::&quot;read&quot;, resource in ?resource);&#x27;);</pre><div class="tag">Since 0.1.0</div></div>
+      <div class="card feat"><div class="impl">Introspection and validation in SQL</div><p class="model">Ask the AST: effect, scopes, actions, attributes read, annotations, equivalence. Validate one policy or the whole store against a schema in strict mode.</p><pre class="snip">select id from cedar.policies
+ where &#x27;principal.clearance&#x27; = any (cedar.policy_attributes(policy));
+select * from cedar.validate_policies(:schema);</pre><div class="tag">Since 0.1.0</div></div>
+      <div class="card feat"><div class="impl">Decisions inside the backend</div><p class="model">The official <code>cedar-policy</code> crate evaluates in-process over a principal-sliced policy set. Decisions name the determining policies; RLS policies call one function.</p><pre class="snip">select cedar.is_authorized(&#x27;User::&quot;alice&quot;&#x27;, &#x27;Action::&quot;read&quot;&#x27;, &#x27;Document::&quot;d1&quot;&#x27;);
+-- {&quot;decision&quot;: &quot;allow&quot;, &quot;reasons&quot;: [&quot;finance-read&quot;], &quot;errors&quot;: []}</pre><div class="tag">Since 0.1.0</div></div>
+      <div class="card feat"><div class="impl">Flat latency at any depth</div><p class="model">An ancestor closure, <code>cedar.entity_ancestors</code>, is kept exact by triggers on <code>entity_parents</code>, including multi-parent graphs and cycles. A check loads every ancestor in one indexed lookup instead of one query per level.</p><pre class="snip">select ancestor from cedar.entity_ancestors
+ where entity = &#x27;Document::&quot;d1&quot;&#x27;;</pre><div class="tag">New in 0.2.0 · <a href="https://github.com/yestechgroup/parl/issues/3">#3</a></div></div>
+      <div class="card feat"><div class="impl">No re-planning on the hot path</div><p class="model">Entity lookups are prepared once per backend as generic plans through <code>SPI_prepare_cursor</code>. Planner time in the check path fell from 19% of samples to almost nothing.</p><pre class="snip">-- perf, check path
+-- standard_planner  19%  →  0.03%
+-- GetCachedPlan     24%  →  0.98%</pre><div class="tag">New in 0.2.0 · <a href="https://github.com/yestechgroup/parl/issues/5">#5</a></div></div>
+      <div class="card feat"><div class="impl">Listing by id, not by parsing</div><p class="model">RLS listing finds candidates through the closure with a generated <code>eid</code> column, and runs Cedar only on candidates that need it. Medium tenant-RBAC listing is now level with or ahead of pgperm-cedar.</p><pre class="snip">create policy documents_read on documents for select
+  using (id = any (array(select
+    cedar.list_resources_current(&#x27;Action::&quot;read&quot;&#x27;, &#x27;Document&#x27;))));</pre><div class="tag">New in 0.2.0 · <a href="https://github.com/yestechgroup/parl/issues/4">#4</a></div></div>
+      <div class="card feat"><div class="impl">Incremental policy cache</div><p class="model">Writes log the touched ids with their transaction id. Each backend re-reads only what became visible since its snapshot, so the first decision after a write no longer rebuilds the whole cache. Rolled-back writes are never served.</p><pre class="snip">select cedar.policy_cache_stats();
+-- {&quot;full_rebuilds&quot;: 1, &quot;incremental_updates&quot;: 42, ...}</pre><div class="tag">New in 0.2.0 · <a href="https://github.com/yestechgroup/parl/issues/6">#6</a></div></div>
+      <div class="card feat"><div class="impl">Schema enforcement</div><p class="model">Activate a stored schema and the store is checked first; from then on triggers reject policies, links and entities that do not conform. Optionally validate every request too. A session setting cannot switch enforcement off.</p><pre class="snip">select cedar.activate_schema(&#x27;app&#x27;);
+set cedar.validate_requests = on;
+select * from cedar.schema_violations(:schema);</pre><div class="tag">New in 0.2.0 · <a href="https://github.com/yestechgroup/parl/issues/10">#10</a></div></div>
+      <div class="card feat"><div class="impl">Policy change impact</div><p class="model">"Would this change let anyone in who cannot get in today?" Record or sample real requests, then replay them under the current and a candidate policy set. Only the decisions that flip come back; nothing is written.</p><pre class="snip">select principal, resource, before, after
+  from cedar.policy_impact(
+    put_policies =&gt; &#x27;{&quot;open&quot;: &quot;permit (principal, action, resource);&quot;}&#x27;);</pre><div class="tag">New in 0.2.0 · <a href="https://github.com/yestechgroup/parl/issues/11">#11</a></div></div>
+      <div class="card feat"><div class="impl">Upgrades, tested</div><p class="model"><code>ALTER EXTENSION cedar_pg UPDATE</code> moves 0.1.0 databases to 0.2.0 and backfills the closure. CI installs 0.1.0, loads data, upgrades, checks every decision is unchanged and diffs the catalog against a fresh install.</p><pre class="snip">alter extension cedar_pg update;  -- 0.1.0 → 0.2.0
+select cedar.reencode_policies();  -- after a Cedar crate upgrade</pre><div class="tag">New in 0.2.0 · <a href="https://github.com/yestechgroup/parl/issues/7">#7</a></div></div>
+      <div class="card feat"><div class="impl">CI on PostgreSQL 16 and 17</div><p class="model">Every change builds the extension for both versions and runs the smoke, cache, features and upgrade suites, plus the lab's full conformance run with its security gate.</p><pre class="snip"># .github/workflows/cedar-pg.yml
+matrix: { pg: [16, 17] }</pre><div class="tag">New in 0.2.0 · <a href="https://github.com/yestechgroup/parl/issues/9">#9</a></div></div>
+      <div class="card feat"><div class="impl">Independently assessed</div><p class="model">Developer experience, maintainability and operations were scored by a reviewer that did not write the code, on the same rubric as every other adapter. The scores and rationale are in the cedar-pg section above.</p><pre class="snip">docs/judgement.json  →  &quot;cedar-pg&quot;</pre><div class="tag">New · <a href="https://github.com/yestechgroup/parl/issues/12">#12</a></div></div>
+    </div>
+  </div></section>
+
+  <section class="block" id="reading"><div class="wrap">
+    <div class="section-head"><div class="num">10</div><div>
       <h2>Further reading</h2>
       <p>The interpretation, the method behind every number, and the raw data.</p>
     </div></div>
     <div class="doclist">
       <a href="docs.html?d=findings"><h4>Findings</h4><p>What the numbers say, recommendations and next steps.</p></a>
       <a href="docs.html?d=methodology"><h4>Methodology</h4><p>Environment, correctness, performance, scoring, threats to validity.</p></a>
-      <a href="docs.html?d=cedar-pg"><h4>cedar-pg</h4><p>Design, conformance and the head-to-head with pgperm-cedar.</p></a>
+      <a href="docs.html?d=cedar-pg"><h4>cedar-pg</h4><p>Design, the 0.2.0 work issue by issue, before and after, and the head-to-head with pgperm-cedar.</p></a>
       <a href="docs.html?d=capability-matrix"><h4>Capability matrix</h4><p>What each project supports and how the lab maps it.</p></a>
       <a href="docs.html?d=security-model"><h4>Security model</h4><p>The gate, the probes and the observations.</p></a>
       <a href="docs.html?d=architecture"><h4>Architecture</h4><p>Components, the adapter contract, data flow.</p></a>
     </div>
-    <p class="muted" style="font-size:13.5px;margin-top:28px">Raw data: <a href="data/site.json">site.json</a> · <a href="data/cedar-pg.json">cedar-pg.json</a> · <span id="csv-links"></span> · generated <a href="reports/summary.md">summary.md</a></p>
+    <p class="muted" style="font-size:13.5px;margin-top:28px">Raw data: <a href="data/site.json">site.json</a> · <a href="data/cedar-pg.json">cedar-pg.json</a> · <a href="data/cedar-pg-versions.json">cedar-pg-versions.json</a> · <span id="csv-links"></span> · generated <a href="reports/summary.md">summary.md</a></p>
   </div></section>
 </main>
 

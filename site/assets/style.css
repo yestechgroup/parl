@@ -35,6 +35,9 @@
   --s5: #8a52ad;
   --s6: #5f8f1c;
   --s7: #da6c96;
+  /* cedar-pg versions: 0.1.0 baseline (neutral) and 0.2.0 (the cedar-pg colour). */
+  --s8: #a3a097;
+  --s9: #da6c96;
 
   --font: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -61,6 +64,10 @@
     --s5: #a079c9;
     --s6: #6c9e32;
     --s7: #d9739a;
+  --s8: #77746c;
+  --s9: #d9739a;
+    --s8: #77746c;
+    --s9: #d9739a;
   }
 }
 :root[data-theme="dark"] {
@@ -377,3 +384,11 @@ footer dd { margin: 0; color: var(--ink-2); font-family: var(--mono); font-size:
   .top, .linkbtn, .theme-toggle, .controls .seg { display: none; }
   section.block { break-inside: avoid; }
 }
+
+/* cedar-pg features */
+.card pre.snip { margin: 14px 0 0; padding: 10px 12px; background: var(--paper-2); border-radius: 4px; font-family: var(--mono); font-size: 12px; line-height: 1.5; overflow-x: auto; white-space: pre; color: var(--ink-2); }
+.card .tag { display: inline-block; margin-top: 12px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3); }
+.card .tag a { color: inherit; }
+.feat .impl { margin-top: 0; }
+table.data td.up { color: var(--s3); font-weight: 500; }
+table.data td.down { color: var(--warn); font-weight: 500; }

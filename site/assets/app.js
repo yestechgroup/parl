@@ -1,12 +1,12 @@
 // PostgreSQL Authorization Lab: results page.
-// Reads data/site.json (main lab) and data/cedar-pg.json (cedar-pg experiment), both written by
-// `lab report`, and renders every section. Charts are plain SVG: thin lines, hairline grid,
+// Reads data/site.json (main lab), data/cedar-pg.json (cedar-pg experiment) and
+// data/cedar-pg-versions.json (cedar-pg 0.1.0 vs 0.2.0), all written by `lab report`, and renders every section. Charts are plain SVG: thin lines, hairline grid,
 // legend plus selective direct labels, a crosshair tooltip, and a table view for every chart.
 
 import { initTheme, esc } from "./common.js";
 
-const ORDER = ["native", "pgperm-rbac", "pgperm-fga", "pgperm-cedar", "pgho", "basejump", "cedar-pg"];
-const SHAPES = ["circle", "square", "diamond", "triangle", "triangleDown", "plus", "hexagon"];
+const ORDER = ["native", "pgperm-rbac", "pgperm-fga", "pgperm-cedar", "pgho", "basejump", "cedar-pg", "cedar-pg@0.1.0", "cedar-pg@0.2.0"];
+const SHAPES = ["circle", "square", "diamond", "triangle", "triangleDown", "plus", "hexagon", "circle", "hexagon"];
 const slot = id => Math.max(0, ORDER.indexOf(id));
 const color = id => `var(--s${slot(id) + 1})`;
 const rank = id => { const i = ORDER.indexOf(id); return i < 0 ? 99 : i; };
@@ -397,6 +397,20 @@ function perfCharts(host, d, size) {
     }
   }
   for (const [, ds, name] of fams) {
+    for (const [exp, label] of [["after_write.grant", "First decision after a grant"], ["after_write.revoke", "First decision after a revoke"], ["after_write.steady", "Steady-state decision"]]) {
+      const rows = rowsOf(d, exp, ds);
+      if (!rows.length) continue;
+      barChart(host, {
+        title: `${label} · ${name}`,
+        sub: exp.endsWith("steady") ? "Median decision on a warm connection with no write in between, for reference. Lower is better."
+          : "Median latency of the first decision on another, already-warm connection right after the write commits. Lower is better.",
+        unit: "p50", fmt: ms, tickFmt: msTick,
+        bars: rows.map(r => ({ id: r.adapter, v: r.latency.p50_us, tip: `p95 ${ms(r.latency.p95_us)} · ${nf0.format(r.ops)} decisions` })),
+        extra: { label: "p95", fmt: b => ms(rows.find(r => r.adapter === b.id).latency.p95_us) },
+      });
+    }
+  }
+  for (const [, ds, name] of fams) {
     const rows = rowsOf(d, "load", ds);
     if (!rows.length) continue;
     barChart(host, {
@@ -492,9 +506,107 @@ function renderCedar(c) {
       [`${gate.filter(k => k.status === "pass").length}<small>/ ${gate.length}</small>`, "security gate checks passed"],
     ]);
   }
+  renderCedarAssessment(c);
   const host = document.getElementById("cedar-charts");
   perfCharts(host, c, null);
   depthChart(host, c);
+}
+
+// cedar-pg is measured outside the main lab, so its weighted assessment comes from data/cedar-pg.json.
+function renderCedarAssessment(c) {
+  const host = document.getElementById("cedar-assess");
+  const a = c.assessment, j = c.judgement?.adapters?.["cedar-pg"];
+  const r = a?.adapters?.find(x => x.adapter === "cedar-pg");
+  if (!host || !r) return;
+  const judged = k => /judged/i.test(k);
+  const label = k => ({ "Security & correctness": "Security", "Developer experience (judged)": "Dev. experience" })[k] || k.replace(/\s*\(judged\)/i, "");
+  host.innerHTML = `<h3 class="sub" style="margin-top:72px">Assessment</h3>` +
+    `<div class="table-scroll"><table class="data assess"><thead><tr><th>Adapter</th><th>Weighted total</th>${a.categories.map(([k, w]) =>
+      `<th class="n${judged(k) ? " judged" : ""}">${esc(label(k))}<br><span class="w">${Math.round(w * 100)}%${judged(k) ? " · judged" : ""}</span></th>`).join("")}</tr></thead><tbody>` +
+    `<tr><td><span class="adapter-cell">${dotSwatch("cedar-pg")}cedar-pg</span></td>` +
+    `<td class="total"><div class="bar-total"><div class="track"><div class="fill" style="width:${r.total * 10}%"></div></div><span class="num">${r.gate_ok ? r.total.toFixed(1) : "–"}</span></div></td>` +
+    r.scores.map(v => `<td class="n score">${v == null ? "–" : v.toFixed(1)}<span class="mini"><i style="width:${(v ?? 0) * 10}%"></i></span></td>`).join("") + `</tr></tbody></table></div>` +
+    `<p class="muted" style="font-size:13.5px;max-width:46em">Performance is scored against the adapters in this experiment's own run (${esc(a.performance_basis)}), so this total is not directly comparable with the ranking above. ` +
+    `The judged scores${c.judgement?.assessed_by ? ` were assessed by ${esc(c.judgement.assessed_by)}` : ""}.</p>` +
+    (j ? `<ul class="rationale"><li><b>${dotSwatch("cedar-pg")}cedar-pg</b>${esc(j.rationale)}</li></ul>` : "");
+}
+
+// ---------- cedar-pg 0.1.0 vs 0.2.0 ----------
+const V0 = "cedar-pg@0.1.0", V1 = "cedar-pg@0.2.0";
+function renderCedarVersions(v) {
+  const sec = document.getElementById("cedar-pg-020");
+  if (!v || !v.bench?.length) { sec.hidden = true; document.querySelector('.nav a[href="#cedar-pg-020"]')?.remove(); return; }
+  const run = (v.bench_runs || [])[0] || {};
+  const pg = (run.postgres_version || "").split(" (")[0];
+  const fam = f => v.bench.find(r => r.dataset.startsWith(f))?.dataset;
+  const tenant = fam("tenant-rbac"), hier = fam("hierarchy");
+  const get = (exp, ds, param, ver) => v.bench.find(r => r.experiment === exp && (ds == null || r.dataset === ds) && (param == null || String(r.param) === String(param)) && r.adapter === ver);
+  const tput = r => r && r.ops ? r.throughput : null;
+  const p50 = r => r && r.ops ? r.latency.p50_us : null;
+  const loadS = r => r ? (r.extra.load_s ?? r.duration_s) : null;
+  const dbMb = r => r?.extra?.db_mb ?? null;
+  const depths = [...new Set(v.bench.filter(r => r.experiment === "depth").map(r => r.param))].sort((a, b) => a - b);
+  const dMax = depths.at(-1), dMin = depths[0];
+
+  // [label, before, after, higherIsBetter, fmt]
+  const qps = x => `${nf0.format(x)}/s`;
+  const metrics = [
+    ["Checks · tenant RBAC · 1 connection", tput(get("checks", tenant, 1, V0)), tput(get("checks", tenant, 1, V1)), true, qps],
+    ["Checks · tenant RBAC · 16 connections", tput(get("checks", tenant, 16, V0)), tput(get("checks", tenant, 16, V1)), true, qps],
+    ["Checks · hierarchy · 1 connection", tput(get("checks", hier, 1, V0)), tput(get("checks", hier, 1, V1)), true, qps],
+    ["Checks · hierarchy · 16 connections", tput(get("checks", hier, 16, V0)), tput(get("checks", hier, 16, V1)), true, qps],
+    ["Check latency p50 · tenant RBAC · 1 connection", p50(get("checks", tenant, 1, V0)), p50(get("checks", tenant, 1, V1)), false, ms],
+    ["RLS reads · tenant RBAC · 1 connection", tput(get("rls", tenant, 1, V0)), tput(get("rls", tenant, 1, V1)), true, qps],
+    ["RLS reads · tenant RBAC · 16 connections", tput(get("rls", tenant, 16, V0)), tput(get("rls", tenant, 16, V1)), true, qps],
+    ["RLS reads · hierarchy · 1 connection", tput(get("rls", hier, 1, V0)), tput(get("rls", hier, 1, V1)), true, qps],
+    ["RLS reads · hierarchy · 16 connections", tput(get("rls", hier, 16, V0)), tput(get("rls", hier, 16, V1)), true, qps],
+    [`Check at chain depth ${dMin} · p50`, p50(get("depth", null, dMin, V0)), p50(get("depth", null, dMin, V1)), false, ms],
+    [`Check at chain depth ${dMax} · p50`, p50(get("depth", null, dMax, V0)), p50(get("depth", null, dMax, V1)), false, ms],
+    ["First decision after a grant · tenant RBAC", p50(get("after_write.grant", tenant, null, V0)), p50(get("after_write.grant", tenant, null, V1)), false, ms],
+    ["First decision after a grant · hierarchy", p50(get("after_write.grant", hier, null, V0)), p50(get("after_write.grant", hier, null, V1)), false, ms],
+    ["Grant · tenant RBAC · p50", p50(get("mutation.grant", tenant, null, V0)), p50(get("mutation.grant", tenant, null, V1)), false, ms],
+    ["Revoke · tenant RBAC · p50", p50(get("mutation.revoke", tenant, null, V0)), p50(get("mutation.revoke", tenant, null, V1)), false, ms],
+    ["Reparent a subtree · hierarchy · p50", p50(get("mutation.reparent", hier, null, V0)), p50(get("mutation.reparent", hier, null, V1)), false, ms],
+    ["Bulk load · tenant RBAC", loadS(get("load", tenant, null, V0)), loadS(get("load", tenant, null, V1)), false, x => `${nf1.format(x)} s`],
+    ["Bulk load · hierarchy", loadS(get("load", hier, null, V0)), loadS(get("load", hier, null, V1)), false, x => `${nf1.format(x)} s`],
+    ["Database size · hierarchy", dbMb(get("load", hier, null, V0)), dbMb(get("load", hier, null, V1)), false, x => `${nf0.format(x)} MB`],
+  ].filter(m => m[1] != null && m[2] != null);
+
+  // Improvement factor (>1 = better), and a phrase.
+  const gain = ([, b, a, hi]) => hi ? a / b : b / a;
+  const phrase = m => {
+    const g = gain(m);
+    if (Math.abs(g - 1) < 0.03) return ["level", ""];
+    if (g >= 1.5) return [`${nf1.format(g)}× ${m[3] ? "higher" : "faster"}`, "up"];
+    if (g > 1) return [`${nf0.format((g - 1) * 100)}% better`, "up"];
+    const w = 1 / g;
+    return [w >= 1.5 ? `${nf1.format(w)}× ${m[3] ? "lower" : "slower"}` : `${nf0.format((w - 1) * 100)}% worse`, "down"];
+  };
+  document.getElementById("ver-table").innerHTML =
+    `<thead><tr><th>Metric</th><th class="n">0.1.0</th><th class="n">0.2.0</th><th class="n">Change</th></tr></thead><tbody>` +
+    metrics.map(m => { const [t, cls] = phrase(m); return `<tr><td>${esc(m[0])}</td><td class="n muted">${m[4](m[1])}</td><td class="n">${m[4](m[2])}</td><td class="n ${cls}">${t}</td></tr>`; }).join("") +
+    `</tbody></table>`;
+
+  const pick = label => metrics.find(m => m[0].startsWith(label));
+  const big = m => m ? `${nf1.format(gain(m))}<small>×</small>` : "–";
+  const deep = pick(`Check at chain depth ${dMax}`), aw = pick("First decision after a grant · hierarchy") || pick("First decision after a grant"),
+    c16 = pick("Checks · tenant RBAC · 16"), rls = pick("RLS reads · tenant RBAC · 16");
+  figures(document.getElementById("ver-figures"), [
+    [big(aw), `faster first decision after a policy write (${aw ? `${ms(aw[1])} → ${ms(aw[2])}` : ""}): the cache updates incrementally`],
+    [big(deep), `faster check at chain depth ${dMax} (${deep ? `${ms(deep[1])} → ${ms(deep[2])}` : ""}): one closure lookup instead of a query per level`],
+    [big(c16), `check throughput at 16 connections, tenant RBAC (${c16 ? `${nf0.format(c16[1])} → ${nf0.format(c16[2])}/s` : ""})`],
+    [big(rls), `RLS listing at 16 connections, tenant RBAC (${rls ? `${nf0.format(rls[1])} → ${nf0.format(rls[2])}/s` : ""})`],
+  ]);
+  const wrong = v.bench.reduce((a, r) => a + r.wrong, 0);
+  const note0 = ((run.notes || [])[0] || "").replace(/;\s*client and server share the host/i, "");
+  document.getElementById("ver-note").textContent =
+    `${pg || "PostgreSQL"}, ${run.host_cpus ?? "?"} CPUs, durability off, client and server on one host; ${note0 || "same settings for both runs"}. ` +
+    `Both versions were measured on this host one after the other, so differences come from the extension. ${wrong} wrong answers in either run. ` +
+    `The costs of 0.2.0 are in the table too: reparenting rewrites the moved subtree's closure, and the closure makes deep hierarchies larger and slower to load.`;
+
+  const host = document.getElementById("ver-charts");
+  perfCharts(host, v, null);
+  depthChart(host, v, "Median latency of one check on a single chain, grant at the root, check at the leaf. 0.1.0 walked the chain one query per level. Lower is better.");
 }
 
 function renderMeta(d) {
@@ -524,7 +636,7 @@ function scrollSpy() {
 async function main() {
   initTheme();
   const get = url => fetch(url).then(r => (r.ok ? r.json() : null)).catch(() => null);
-  const [d, c] = await Promise.all([get("data/site.json"), get("data/cedar-pg.json")]);
+  const [d, c, v] = await Promise.all([get("data/site.json"), get("data/cedar-pg.json"), get("data/cedar-pg-versions.json")]);
   if (!d) {
     document.querySelector("main").innerHTML = `<div class="wrap"><p class="loading">Could not load data/site.json.</p></div>`;
     return;
@@ -535,6 +647,7 @@ async function main() {
   renderCorrectness(d, c);
   renderSecurity(d, c);
   renderCedar(c);
+  renderCedarVersions(v);
   renderPerformance(d);
   renderAssessment(d);
   renderMeta(d);
