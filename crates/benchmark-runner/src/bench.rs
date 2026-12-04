@@ -540,7 +540,22 @@ async fn measure_mutations(adapter: &dyn Adapter, pool: &PgPool, world: &World, 
             let Some(child) = w.resources.iter().find(|r| r.parent.as_deref() == Some(tops[0].as_str())).map(|r| r.id.clone()) else {
                 continue;
             };
-            let size = w.resources.iter().filter(|r| lab_core::generate::is_descendant(&w, &r.id, &child)).count();
+            let size = {
+                // Subtree size via a children index (is_descendant is O(n) per call).
+                let mut children: std::collections::HashMap<&str, Vec<&str>> = std::collections::HashMap::new();
+                for r in &w.resources {
+                    if let Some(p) = r.parent.as_deref() {
+                        children.entry(p).or_default().push(r.id.as_str());
+                    }
+                }
+                let mut stack = vec![child.as_str()];
+                let mut n = 0usize;
+                while let Some(x) = stack.pop() {
+                    n += 1;
+                    stack.extend(children.get(x).into_iter().flatten().copied());
+                }
+                n
+            };
             subtree_sizes.push(size as f64);
             for parent in [tops[1].clone(), tops[0].clone()] {
                 let m = Mutation::MoveResource { resource: child.clone(), parent: Some(parent) };
