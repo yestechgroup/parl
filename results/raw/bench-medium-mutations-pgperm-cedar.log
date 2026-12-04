@@ -1,0 +1,4 @@
+== dataset tenant-rbac-100t-10000u-100000r: 10000 users, 0 teams, 100000 resources, 10991 grants, 0 denies
+   pgperm-cedar   loaded in 19.4s, database 69.9 MB
+   pgperm-cedar   mutation.grant         p50    1011µs  p99     1878µs  errors 0
+   pgperm-cedar   mutation.revoke        p50     691µs  p99     1787µs  errors 0
