@@ -20,6 +20,7 @@ adapter-native.workspace = true
 adapter-pg-permissions.workspace = true
 adapter-pgho-permissions.workspace = true
 adapter-basejump.workspace = true
+adapter-cedar-pg.workspace = true
 scenario-suite.workspace = true
 report-generator.workspace = true
 rand.workspace = true

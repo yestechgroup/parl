@@ -4,26 +4,26 @@
 
 The declarations live in each adapter's `info()`. `lab adapters` prints them with notes. A scenario runs only on adapters that declare every capability it needs, so each ● and ◐ below is exercised by named scenarios and random conformance. A declaration that an adapter couldn't honour would show up as failures.
 
-| Capability | native | pgperm-rbac | pgperm-fga | pgperm-cedar | pgho | basejump |
-|---|:-:|:-:|:-:|:-:|:-:|:-:|
-| RBAC | ● | ● | ● | ● | ● | ● |
-| Tenant-scoped roles | ● | ● | ● | ● | ● | ● |
-| Several roles per user and tenant | ● | ● | ● | ● | ● | ○ |
-| Role inheritance | ◐ | ● | ● | ● | ◐ | ◐ |
-| Group principals (teams) | ● | ○ | ● | ● | ● | ○ |
-| Nested teams | ● | ○ | ● | ● | ● | ○ |
-| User in several teams | ● | ○ | ● | ● | ○ | ○ |
-| Resource-level grants | ● | ○ | ● | ● | ● | ○ |
-| Resource hierarchy inheritance | ● | ○ | ● | ● | ● | ○ |
-| Reparenting resources | ● | ○ | ● | ● | ● | ○ |
-| Explicit deny | ● | ○ | ● | ● | ● | ○ |
-| Precedence model | deny overrides | – | deny overrides | deny overrides | most specific wins | – |
-| Attribute conditions (ABAC) | ◐ | ○ | ○ | ● | ○ | ○ |
-| List accessible resources | ● | ● ¹ | ● | ● | ◐ | ● ¹ |
-| RLS enforcement | ● | ● | ● | ● | ● | ● |
-| Decision explanation | ○ | ○ | ○ | ● | ○ | ○ |
-| Accounts, memberships, invitations | ○ | ○ | ○ | ○ | ○ | ● |
-| **Scenarios run (of 30)** | 28 | 10 | 26 | 28 | 25 | 8 |
+| Capability | native | pgperm-rbac | pgperm-fga | pgperm-cedar | pgho | basejump | cedar-pg |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| RBAC | ● | ● | ● | ● | ● | ● | ● |
+| Tenant-scoped roles | ● | ● | ● | ● | ● | ● | ● |
+| Several roles per user and tenant | ● | ● | ● | ● | ● | ○ | ● |
+| Role inheritance | ◐ | ● | ● | ● | ◐ | ◐ | ● |
+| Group principals (teams) | ● | ○ | ● | ● | ● | ○ | ● |
+| Nested teams | ● | ○ | ● | ● | ● | ○ | ● |
+| User in several teams | ● | ○ | ● | ● | ○ | ○ | ● |
+| Resource-level grants | ● | ○ | ● | ● | ● | ○ | ● |
+| Resource hierarchy inheritance | ● | ○ | ● | ● | ● | ○ | ● |
+| Reparenting resources | ● | ○ | ● | ● | ● | ○ | ● |
+| Explicit deny | ● | ○ | ● | ● | ● | ○ | ● |
+| Precedence model | deny overrides | – | deny overrides | deny overrides | most specific wins | – | deny overrides |
+| Attribute conditions (ABAC) | ◐ | ○ | ○ | ● | ○ | ○ | ● |
+| List accessible resources | ● | ● ¹ | ● | ● | ◐ | ● ¹ | ● |
+| RLS enforcement | ● | ● | ● | ● | ● | ● | ● |
+| Decision explanation | ○ | ○ | ○ | ● | ○ | ○ | ● |
+| Accounts, memberships, invitations | ○ | ○ | ○ | ○ | ○ | ● | ○ |
+| **Scenarios run (of 30)** | 28 | 10 | 26 | 28 | 25 | 8 | 28 |
 
 ¹ Lists scopes (pg_permissions RBAC: tenants; Basejump: accounts). Resources are filtered by joining on their tenant or account column.
 
@@ -41,6 +41,8 @@ The declarations live in each adapter's `info()`. `lab adapters` prints them wit
 Grants, memberships and denies become tuples. Reparenting rewrites one `parent` tuple. OpenFGA's CEL conditions evaluate tuple and request context, not stored entity attributes, so the lab's ABAC rule ("same department and sufficient level") has no direct mapping. Resolution depth is limited to 25, so the 60-level chain scenario fails closed with an error.
 
 **pg_permissions Cedar** (`cedar_*`). Users, teams, tenants and resources are entities whose parents encode membership, nesting and containment. Each role is a policy template (`permit (principal in ?principal, action in [...], resource in ?resource)`), and each grant links it. Each deny is a `forbid` template link. ABAC is one static policy using `when { principal.department == resource.department && principal.clearance >= resource.classification }`. `cedar_is_authorized` returns the determining policies, which is the only built-in decision explanation among the six.
+
+**cedar-pg** (this lab's `extensions/cedar_pg`). Exactly the `pgperm-cedar` mapping: the same entities, one template per role, one forbid template per action and the same ABAC policy, with entity type `User` instead of `user`. Only the engine differs. Grants and denies are bulk-inserted rows of `cedar.links`, entities go through `cedar.put_entities`, checks use `cedar.authorize`, and listing and RLS use `cedar.list_resources[_current]`. Decisions come from the `cedar-policy` crate running inside the backend. `cedar.is_authorized` returns the determining policies.
 
 **pgho_permissions.** Principals and resources form two trees, with closure tables maintained by triggers. Tenants are root resources, and teams are principals whose `parent_id` is their parent team; a user's `parent_id` is their team, so a user can belong to only one team. Roles in pgho are opaque names (`role_permissions`). What a role allows is application data, so the adapter expands each role grant into `ALLOW` rows in `action_permissions` and re-derives them on revoke. Denies are `DENY` rows. pgho resolves conflicts by **most specific wins**: the principal closest to the user first, then the resource closest to the target. The lab's oracle implements this as a separate precedence model, rather than marking pgho wrong for not doing deny-overrides.
 

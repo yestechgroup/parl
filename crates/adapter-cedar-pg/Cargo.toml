@@ -1,0 +1,15 @@
+[package]
+name = "adapter-cedar-pg"
+description = "Adapter for cedar_pg, the lab's native (Rust, pgrx) Cedar extension in extensions/cedar_pg"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+async-trait.workspace = true
+lab-core.workspace = true
+lab-postgres.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true

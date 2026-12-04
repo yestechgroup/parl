@@ -1,0 +1,7 @@
+experiment,adapter,dataset,param_name,param,duration_s,ops,errors,wrong,throughput,p50_us,p90_us,p95_us,p99_us,max_us,mean_us
+mutation.grant,native,tenant-rbac-100t-10000u-100000r,ops,200,0,200,0,0,0.00,293,422,480,563,907,318.7
+mutation.grant,pgperm-cedar,tenant-rbac-100t-10000u-100000r,ops,200,0,200,0,0,0.00,956,1307,2739,3077,4103,1120.1
+mutation.grant,cedar-pg,tenant-rbac-100t-10000u-100000r,ops,200,0,200,0,0,0.00,545,667,855,1208,1352,549.8
+mutation.grant,native,hierarchy-100t-10000u-100000r,ops,200,0,200,0,0,0.00,214,291,323,548,1932,241.2
+mutation.grant,pgperm-cedar,hierarchy-100t-10000u-100000r,ops,200,0,200,0,0,0.00,1140,1913,3595,5579,6191,1396.5
+mutation.grant,cedar-pg,hierarchy-100t-10000u-100000r,ops,200,0,200,0,0,0.00,513,775,994,1393,2191,572.9

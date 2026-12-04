@@ -127,7 +127,7 @@ The scenario builder (`ScenarioBuilder::world(...).allow(...).deny(...).mutate(.
 The suite is engine-neutral apart from the `Adapter` trait. Packaging `lab-core` and `scenario-suite` as a library, so that a new engine needs only an adapter, is cheap and the most broadly useful next step. Candidates to add:
 
 - an OpenFGA server (out-of-database) and SpiceDB, for a network-hop baseline;
-- `pg_cedar`-style native extensions, if one appears;
+- `pg_cedar`-style native extensions. **Done:** the lab now has its own, [`cedar_pg`](cedar-pg.md), with Cedar policy and schema types and in-backend evaluation by the `cedar-policy` crate. It is conformant, and direct checks are 2.5–4.6× faster than pg_permissions Cedar and the native control on the same server. Its RLS listing is level with pg_permissions Cedar;
 - a native control with a materialized closure table, to separate model cost from recursive-CTE cost.
 
 ### Methodology follow-ups

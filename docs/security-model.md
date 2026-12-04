@@ -26,6 +26,7 @@ Probes per project:
 | pg_permissions (all three ids; one install) | `rbac_assign_role`, insert into `rbac_assignments`, `fga_write_tuple`, `cedar_put_policy` |
 | pgho | insert into `role_permissions`, insert into `action_permissions`, change own `parent_id` in `principals` |
 | basejump | insert into `account_user` for another team; `update_account_user_role` on yourself; change a team's `primary_owner_user_id`; delete another member |
+| cedar-pg | insert into `cedar.policies`, `cedar.put_policy`, `cedar.link` to yourself, insert into `cedar.links`, `cedar.put_entities` to join a team, disable policies |
 
 ## Observations (recorded, not gating)
 
@@ -44,6 +45,7 @@ All six adapters pass every gate check.
 | native | Identity setting. `check(user, ...)` is not executable by `authenticated`; only `can()` and `visible()` (current subject) are. |
 | pgperm-rbac / fga / cedar | Identity setting. Admin functions (`rbac_assign_role`, `fga_write_tuple`, `cedar_put_policy`) and explicit-subject queries (`rbac_user_permissions`, `cedar_is_authorized`) are not executable by `authenticated`. All 39 `SECURITY DEFINER` functions pin `search_path`. The client/admin privilege split is the clearest of the six. |
 | pgho | Identity setting. **`has_action_permission` is executable by `PUBLIC`**, so any role can ask what any other principal may do on any resource. This discloses information but does not escalate privilege. **4 `SECURITY DEFINER` functions (`action`, `principal`, `resource`, `role`) lack a pinned `search_path`.** They are lookups by name, but unpinned definer functions are a classic hijack vector if any schema on the caller's path is writable. A signed-out read through the documented policy **raises** `principal_uuid must not be NULL` instead of returning no rows. That fails closed, but a policy over a public listing would turn anonymous requests into errors. |
+| cedar-pg (from `experiments/cedar-pg`) | Identity setting (`cedar.principal`). Every write and every explicit-principal function (`authorize`, `is_authorized`, `list_resources`) is revoked from `PUBLIC`, and the entity store is not readable. Only the three `*_current` wrappers are `SECURITY DEFINER`, and all three pin `search_path`. |
 | basejump | Identity setting. All probes refused, either by RLS (`account_user` insert, owner update, member delete) or by the function's own owner check (`update_account_user_role`). Another team's membership list is not readable. |
 
 ## Recommendations

@@ -1,0 +1,132 @@
+# cedar_pg
+
+`cedar_pg` is a PostgreSQL extension, written in Rust with [pgrx](https://github.com/pgcentralfoundation/pgrx), that makes Cedar authorization a first-class part of the database. It provides:
+
+- **Types.** `cedar.cedar_policy` holds a parsed Cedar policy or template. `cedar.cedar_schema` holds a Cedar schema. Both are parsed on input, so a malformed policy or schema can never be stored.
+- **Introspection.** SQL functions over the policy AST: effect, scopes, actions, entity types, attributes read, annotations, and equivalence that ignores formatting and comments.
+- **Validation.** Check a policy, or every stored policy, against a schema with Cedar's validator.
+- **Authorization inside the backend.** Decisions come from the official [`cedar-policy`](https://crates.io/crates/cedar-policy) crate (4.15). There is no network hop and no PL/pgSQL re-implementation of Cedar. Every decision can report its determining policies.
+- **RLS.** A list function and `*_current` variants read the principal from a session setting, for row level security policies.
+
+It is the experiment that `docs/findings.md` proposed as "`pg_cedar`-style native extensions". The lab drives it through the `cedar-pg` adapter (`crates/adapter-cedar-pg`), with the same entity and template mapping as `pgperm-cedar`. Results are in [`docs/cedar-pg.md`](../../docs/cedar-pg.md).
+
+**Status: research prototype.** It passes the lab's conformance suite and security gate, but it has no upgrade scripts. The storage format version is 1.
+
+## Build and install
+
+You need Rust 1.89 or later, `cargo-pgrx` 0.19.5, clang/libclang, and the PostgreSQL server headers (`postgresql-server-dev-NN`).
+
+```sh
+cargo install --locked cargo-pgrx --version 0.19.5
+cargo pgrx init --pg16 $(which pg_config)          # or --pg17 ...
+cd extensions/cedar_pg
+cargo pgrx install --release --pg-config $(which pg_config) --features pg16 --no-default-features
+```
+
+PostgreSQL 13 to 18 are feature flags (`pg13` … `pg18`); `pg16` is the default. `docker/postgres-cedar-pg.Dockerfile` builds the lab's PostgreSQL 17 image with the extension preinstalled.
+
+Then, as a superuser:
+
+```sql
+create extension cedar_pg;   -- everything lives in schema `cedar`
+```
+
+Regression test (run it in a scratch database; it stops at the first failed assertion):
+
+```sh
+createdb cedar_smoke && psql -X -v ON_ERROR_STOP=1 -d cedar_smoke -f tests/smoke.sql
+```
+
+## Tour
+
+```sql
+-- Policies are values. This fails at insert time if the Cedar is malformed.
+insert into cedar.policies (id, policy) values
+  ('finance-read', $$
+     @id("finance-read")
+     permit (principal in Group::"Finance", action == Action::"read", resource is Document)
+     when { principal.clearance >= resource.classification };
+   $$),
+  ('viewer', 'permit (principal == ?principal, action == Action::"read", resource in ?resource);');
+
+-- Templates are linked, one row per grant.
+select cedar.link('bob-f1', 'viewer', 'User::"bob"', 'Folder::"f1"');
+
+-- Entities in Cedar's JSON entity format.
+select cedar.put_entities('[
+  {"uid": {"type": "User", "id": "alice"}, "attrs": {"clearance": 5},
+   "parents": [{"type": "Group", "id": "Finance"}]},
+  {"uid": {"type": "Document", "id": "d1"}, "attrs": {"classification": 3},
+   "parents": [{"type": "Folder", "id": "f1"}]}
+]');
+
+-- Introspection: which policies read principal.clearance?
+select id from cedar.policies where 'principal.clearance' = any (cedar.policy_attributes(policy));
+
+-- Validation against a schema, for one policy or for the whole store.
+select cedar.validate(policy, $$ entity Group; entity User in [Group] { clearance: Long }; ... $$)
+from cedar.policies;
+select * from cedar.validate_policies((select schema from cedar.schemas where id = 'app'));
+
+-- Decisions.
+select cedar.authorize('User::"alice"', 'Action::"read"', 'Document::"d1"');           -- true
+select cedar.is_authorized('User::"alice"', 'Action::"read"', 'Document::"d1"');
+--  {"decision": "allow", "reasons": ["finance-read"], "errors": []}
+select * from cedar.list_resources('User::"bob"', 'Action::"read"', 'Document');
+
+-- RLS: the application sets the principal per transaction (PostgREST: from the verified JWT).
+create policy documents_read on documents for select to authenticated
+  using (id = any (array(select cedar.list_resources_current('Action::"read"', 'Document'))));
+select set_config('cedar.principal', 'User::"bob"', true);
+```
+
+## SQL reference
+
+| Function | Returns | Notes |
+|---|---|---|
+| `policy_json(p)` / `policy_from_json(jsonb)` | `jsonb` / `cedar_policy` | Cedar's JSON policy format (EST) |
+| `policy_canonical(p)` | `text` | Cedar's own rendering (comments dropped) |
+| `policy_effect(p)` | `text` | `permit` or `forbid` |
+| `policy_principal_scope(p)`, `policy_resource_scope(p)` | `text` | `any`, `== E`, `in E`, `is T`, `is T in E`, with `?principal`/`?resource` for slots |
+| `policy_actions(p)` | `text[]` | NULL when the policy applies to every action |
+| `policy_entity_types(p)` | `text[]` | every entity type named anywhere in the policy |
+| `policy_attributes(p)` | `text[]` | `principal.x`, `resource.y`, `context.z` read or tested with `has` |
+| `policy_annotations(p)` | `jsonb` | |
+| `policy_is_template(p)`, `policy_is_unconditional(p)` | `boolean` | unconditional: no `when`/`unless` |
+| `policy_equivalent(a, b)` | `boolean` | same AST, whatever the formatting |
+| `schema_json(s)`, `schema_text(s)` | `jsonb`, `text` | convert between the two schema formats |
+| `schema_entity_types(s)`, `schema_actions(s)` | `text[]` | |
+| `validate(p, s)`, `is_valid(p, s)` | `text[]`, `boolean` | strict-mode validation |
+| `validate_policies(s)` | `table(policy_id, message)` | every enabled policy, template and link |
+| `authorize(principal, action, resource, context jsonb = '{}')` | `boolean` | admin only |
+| `is_authorized(...)` | `jsonb` | decision, determining policies, evaluation errors; admin only |
+| `list_resources(principal, action, resource_type, context = '{}')` | `setof text` | entity ids; admin only |
+| `authorize_current`, `is_authorized_current`, `list_resources_current` | | principal from `cedar.principal`; executable by everyone |
+| `put_entities(jsonb)`, `delete_entities(text[])` | | admin only |
+| `put_policy(id, p)`, `delete_policy(id)`, `link(id, template, principal, resource)`, `unlink(id)` | | admin only |
+| `uid(type, id)`, `uid_id(uid)`, `uid_type(uid)`, `canonical_uid(uid)` | `text` | build, split and normalise `Type::"id"` |
+| `reset_cache()` | | drop this backend's policy cache |
+
+Tables: `cedar.policies` (id, policy, enabled), `cedar.links` (template links), `cedar.entities` and `cedar.entity_parents`, `cedar.schemas`. No privileges are granted on them. Every function that reads them, other than the `*_current` wrappers, is revoked from `PUBLIC`.
+
+## Design
+
+**Storage.** A `cedar_policy` value is a versioned record holding two things. The first is Cedar's JSON policy format (the EST), which is the structured AST that Cedar documents as an interchange format. The second is the source text as written, for comments, formatting and review diffs. pgrx serialises the record as CBOR. Every function rebuilds the AST from the EST, never from Rust memory, so a Cedar upgrade cannot make stored policies unreadable. A value with an unknown format version raises an error instead of being guessed at.
+
+**Policy cache.** Each backend keeps the enabled policies and links parsed, tagged with `cedar.state.generation`. Statement triggers on `policies` and `links` set the generation from a sequence. Because the generation is read through the caller's snapshot, a transaction sees its own policy changes and never sees uncommitted ones. Because a sequence value is never reused, a rolled-back change cannot leave behind a generation number that a later commit repeats. `tests/smoke.sql` checks both properties.
+
+**Slicing.** Cedar's authorizer evaluates every policy it is given, and with one link per grant that can be tens of thousands. The cache therefore indexes policies by the entity in their principal scope. A request is evaluated against the policies keyed by its principal or one of the principal's ancestors, plus those with no principal entity, minus those whose action scope excludes the action. Policies outside that slice cannot match the request, so the decision is the one Cedar would give over the whole set.
+
+**Entities.** Only the entities a request needs are loaded: the principal, the action and the resource, and all their ancestors. The walk goes level by level with `= any($1)` index lookups through prepared statements that are kept per backend. A generic plan for a recursive CTE over an array parameter tends to become a hash join that scans the whole edge table on every call. That made the first version 5× slower on checks and much worse on 100,000-row hierarchies.
+
+**Listing.** `list_resources` turns the resource scopes of the permits in the slice into candidates: the scope entity and its descendants, or every entity of the type for an unscoped permit. A candidate is allowed without evaluation when two things hold. It was reached through a permit with no `when` or `unless` clause, so its scope already proves the permit applies. And it lies outside the resource scope of every forbid in the slice. Every other candidate goes through Cedar's authorizer. Because candidates are a superset of what any permit can allow, the list equals what `authorize` would say for each resource. The lab's RLS and random conformance checks verify this against the oracle.
+
+**Failing closed.** If policies or entities cannot be loaded, or a stored policy is unreadable, the function raises an error rather than returning a decision. A policy that errors during evaluation is skipped, as Cedar specifies, and the error is reported in `is_authorized`. With no `cedar.principal` set, the `*_current` functions deny and list nothing.
+
+## Known limits and next steps
+
+- **The principal is a session setting.** It is the same trust model as every adapter in the lab: safe behind PostgREST or a backend that sets it, unsafe when clients run arbitrary SQL.
+- **SPI planning.** About half of a check's server time is in SPI. Most of that is re-planning `= any($1)` lookups as custom plans. Forcing generic plans, or a materialised ancestor closure, should help.
+- **Cache rebuilds.** Any policy or link change makes each backend rebuild its whole cache on next use. That is fine for 20,000 links. Incremental maintenance would be needed for very large or very write-heavy policy stores.
+- **No schema at evaluation time.** Requests and entities are not validated against a schema while they are evaluated. `validate_policies` is a separate step, and a trigger could enforce it.
+- **Not done yet.** Upgrade scripts, `cedar_entity` and `cedar_policyset` types, policy-change impact analysis (comparing decisions under old and new policy sets on recorded requests), and partial evaluation for listing over attribute-only policies.

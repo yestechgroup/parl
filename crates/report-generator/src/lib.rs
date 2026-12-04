@@ -20,7 +20,7 @@ mod charts;
 mod scoring;
 
 /// Fixed adapter order: also the categorical colour order in charts.
-pub const ADAPTER_ORDER: &[&str] = &["native", "pgperm-rbac", "pgperm-fga", "pgperm-cedar", "pgho", "basejump"];
+pub const ADAPTER_ORDER: &[&str] = &["native", "pgperm-rbac", "pgperm-fga", "pgperm-cedar", "pgho", "basejump", "cedar-pg"];
 
 pub fn adapter_rank(id: &str) -> usize {
     ADAPTER_ORDER.iter().position(|a| *a == id).unwrap_or(ADAPTER_ORDER.len())

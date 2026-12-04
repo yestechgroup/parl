@@ -71,6 +71,7 @@ pub fn all_adapters() -> Vec<Arc<dyn Adapter>> {
         Arc::new(adapter_pg_permissions::PgPermissions::cedar()),
         Arc::new(adapter_pgho_permissions::PghoPermissions),
         Arc::new(adapter_basejump::Basejump),
+        Arc::new(adapter_cedar_pg::CedarPg),
     ]
 }
 
