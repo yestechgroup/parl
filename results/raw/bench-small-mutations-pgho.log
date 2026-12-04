@@ -1,0 +1,10 @@
+== dataset tenant-rbac-10t-100u-1000r: 100 users, 0 teams, 1000 resources, 109 grants, 0 denies
+   pgho           loaded in 0.2s, database 9.8 MB
+   pgho           mutation.grant         p50    1218µs  p99    13159µs  errors 0
+   pgho           mutation.revoke        p50    1066µs  p99     3283µs  errors 0
+== dataset hierarchy-10t-100u-1000r: 100 users, 40 teams, 1000 resources, 240 grants, 30 denies
+   pgho           loaded in 0.2s, database 10.4 MB
+   pgho           mutation.grant         p50    1116µs  p99     2335µs  errors 0
+   pgho           mutation.revoke        p50    1054µs  p99     1806µs  errors 0
+   pgho           mutation.reparent      p50     955µs  p99     2067µs  errors 0
+wrote ./results/raw/bench-small-mutations-pgho.json
