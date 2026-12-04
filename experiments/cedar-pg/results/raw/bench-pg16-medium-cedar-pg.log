@@ -16,3 +16,4 @@
    pgperm-cedar   mutation.grant         p50     956µs  p99     3077µs  errors 0
    pgperm-cedar   mutation.revoke        p50     466µs  p99     1033µs  errors 0
    cedar-pg       loaded in 2.4s, database 43.9 MB
+   cedar-pg       checks c=1        6624 ops/s  p50     142µs  p99      281µs  wrong 0 errors 0
