@@ -1,1 +1,10 @@
 == dataset tenant-rbac-100t-10000u-100000r: 10000 users, 0 teams, 100000 resources, 10991 grants, 0 denies
+   pgperm-cedar   loaded in 19.0s, database 69.9 MB
+   pgperm-cedar   checks c=1        1277 ops/s  p50     744µs  p99     1261µs  wrong 0 errors 0
+   pgperm-cedar   checks c=4        2341 ops/s  p50    1156µs  p99    21535µs  wrong 0 errors 0
+   pgperm-cedar   checks c=16       2456 ops/s  p50    3527µs  p99    48351µs  wrong 0 errors 0
+   pgperm-cedar   rls    c=1       223.6 req/s  p50    4023µs  p99     7803µs  wrong 0 errors 0
+   pgperm-cedar   rls    c=16      373.8 req/s  p50   31599µs  p99   102015µs  wrong 0 errors 0
+   pgperm-cedar   mutation.grant         p50    1745µs  p99     4263µs  errors 0
+   pgperm-cedar   mutation.revoke        p50   10511µs  p99    16815µs  errors 0
+wrote ./results/raw/bench-medium-tenant-rbac-pgperm-cedar.json
