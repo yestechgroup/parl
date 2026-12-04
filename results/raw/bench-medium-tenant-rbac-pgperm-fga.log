@@ -1,2 +1,10 @@
 == dataset tenant-rbac-100t-10000u-100000r: 10000 users, 0 teams, 100000 resources, 10991 grants, 0 denies
    pgperm-fga     loaded in 3.7s, database 45.3 MB
+   pgperm-fga     checks c=1         910 ops/s  p50    1072µs  p99     2085µs  wrong 0 errors 0
+   pgperm-fga     checks c=4        1901 ops/s  p50    1374µs  p99    29903µs  wrong 0 errors 0
+   pgperm-fga     checks c=16       1524 ops/s  p50    5427µs  p99    58175µs  wrong 0 errors 0
+   pgperm-fga     rls    c=1         0.5 req/s  p50 2435071µs  p99  2476031µs  wrong 0 errors 0
+   pgperm-fga     rls    c=16        0.0 req/s  p50       0µs  p99        0µs  wrong 0 errors 16
+   pgperm-fga     mutation.grant         p50    1240µs  p99     4291µs  errors 0
+   pgperm-fga     mutation.revoke        p50    1307µs  p99     3031µs  errors 0
+wrote ./results/raw/bench-medium-tenant-rbac-pgperm-fga.json
