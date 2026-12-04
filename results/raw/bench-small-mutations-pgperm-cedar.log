@@ -1,0 +1,10 @@
+== dataset tenant-rbac-10t-100u-1000r: 100 users, 0 teams, 1000 resources, 109 grants, 0 denies
+   pgperm-cedar   loaded in 0.4s, database 10.3 MB
+   pgperm-cedar   mutation.grant         p50    1394µs  p99     3727µs  errors 0
+   pgperm-cedar   mutation.revoke        p50    1008µs  p99     5707µs  errors 0
+== dataset hierarchy-10t-100u-1000r: 100 users, 40 teams, 1000 resources, 240 grants, 30 denies
+   pgperm-cedar   loaded in 0.5s, database 10.8 MB
+   pgperm-cedar   mutation.grant         p50    1202µs  p99     1791µs  errors 0
+   pgperm-cedar   mutation.revoke        p50     849µs  p99     1929µs  errors 0
+   pgperm-cedar   mutation.reparent      p50    2001µs  p99     7415µs  errors 0
+wrote ./results/raw/bench-small-mutations-pgperm-cedar.json
