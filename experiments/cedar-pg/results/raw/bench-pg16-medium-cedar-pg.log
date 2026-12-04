@@ -17,3 +17,56 @@
    pgperm-cedar   mutation.revoke        p50     466µs  p99     1033µs  errors 0
    cedar-pg       loaded in 2.4s, database 43.9 MB
    cedar-pg       checks c=1        6624 ops/s  p50     142µs  p99      281µs  wrong 0 errors 0
+   cedar-pg       checks c=4       15054 ops/s  p50     234µs  p99      575µs  wrong 0 errors 0
+   cedar-pg       checks c=16      12742 ops/s  p50    1170µs  p99     3259µs  wrong 0 errors 0
+   cedar-pg       rls    c=1       179.0 req/s  p50    5051µs  p99     9967µs  wrong 0 errors 0
+   cedar-pg       rls    c=16      364.0 req/s  p50   41887µs  p99   111999µs  wrong 0 errors 0
+   cedar-pg       mutation.grant         p50     545µs  p99     1208µs  errors 0
+   cedar-pg       mutation.revoke        p50     381µs  p99     1015µs  errors 0
+== dataset hierarchy-100t-10000u-100000r: 10000 users, 400 teams, 100000 resources, 20398 grants, 300 denies
+   native         loaded in 2.2s, database 33.5 MB
+   native         checks c=1        1227 ops/s  p50     804µs  p99     1038µs  wrong 0 errors 0
+   native         checks c=4        2452 ops/s  p50    1666µs  p99     2939µs  wrong 0 errors 0
+   native         checks c=16       2362 ops/s  p50    5839µs  p99    17759µs  wrong 0 errors 0
+   native         rls    c=1        86.8 req/s  p50   11487µs  p99    14703µs  wrong 0 errors 0
+   native         rls    c=16      186.5 req/s  p50   84031µs  p99   139775µs  wrong 0 errors 0
+   native         mutation.grant         p50     214µs  p99      548µs  errors 0
+   native         mutation.revoke        p50     200µs  p99      405µs  errors 0
+   native         mutation.reparent      p50     443µs  p99      756µs  errors 0
+   pgperm-cedar   loaded in 26.6s, database 97.0 MB
+   pgperm-cedar   checks c=1        1322 ops/s  p50     738µs  p99     1255µs  wrong 0 errors 0
+   pgperm-cedar   checks c=4        2963 ops/s  p50    1324µs  p99     2477µs  wrong 0 errors 0
+   pgperm-cedar   checks c=16       2944 ops/s  p50    4619µs  p99    15495µs  wrong 0 errors 0
+   pgperm-cedar   rls    c=1       272.5 req/s  p50    3617µs  p99     5571µs  wrong 0 errors 0
+   pgperm-cedar   rls    c=16      552.1 req/s  p50   28239µs  p99    56767µs  wrong 0 errors 0
+   pgperm-cedar   mutation.grant         p50    1140µs  p99     5579µs  errors 0
+   pgperm-cedar   mutation.revoke        p50     611µs  p99     1758µs  errors 0
+   pgperm-cedar   mutation.reparent      p50    1928µs  p99     4971µs  errors 0
+   cedar-pg       loaded in 2.7s, database 52.0 MB
+   cedar-pg       checks c=1        3738 ops/s  p50     250µs  p99      569µs  wrong 0 errors 0
+   cedar-pg       checks c=4        8087 ops/s  p50     472µs  p99      924µs  wrong 0 errors 0
+   cedar-pg       checks c=16       7648 ops/s  p50    1994µs  p99     5531µs  wrong 0 errors 0
+   cedar-pg       rls    c=1       278.8 req/s  p50    3553µs  p99     4483µs  wrong 0 errors 0
+   cedar-pg       rls    c=16      589.6 req/s  p50   27167µs  p99    48607µs  wrong 0 errors 0
+   cedar-pg       mutation.grant         p50     513µs  p99     1393µs  errors 0
+   cedar-pg       mutation.revoke        p50     380µs  p99     1232µs  errors 0
+   cedar-pg       mutation.reparent      p50     591µs  p99     1221µs  errors 0
+   native         depth 1   p50     615µs  p99      970µs  wrong 0 errors 0
+   native         depth 2   p50     537µs  p99      820µs  wrong 0 errors 0
+   native         depth 5   p50     565µs  p99      721µs  wrong 0 errors 0
+   native         depth 10  p50     528µs  p99      731µs  wrong 0 errors 0
+   native         depth 25  p50     623µs  p99      892µs  wrong 0 errors 0
+   native         depth 50  p50     738µs  p99     1261µs  wrong 0 errors 0
+   pgperm-cedar   depth 1   p50     539µs  p99      768µs  wrong 0 errors 0
+   pgperm-cedar   depth 2   p50     546µs  p99      721µs  wrong 0 errors 0
+   pgperm-cedar   depth 5   p50     558µs  p99      753µs  wrong 0 errors 0
+   pgperm-cedar   depth 10  p50     623µs  p99      780µs  wrong 0 errors 0
+   pgperm-cedar   depth 25  p50     606µs  p99      869µs  wrong 0 errors 0
+   pgperm-cedar   depth 50  p50     801µs  p99     1028µs  wrong 0 errors 0
+   cedar-pg       depth 1   p50      87µs  p99      130µs  wrong 0 errors 0
+   cedar-pg       depth 2   p50      96µs  p99      153µs  wrong 0 errors 0
+   cedar-pg       depth 5   p50     119µs  p99      280µs  wrong 0 errors 0
+   cedar-pg       depth 10  p50     163µs  p99      312µs  wrong 0 errors 0
+   cedar-pg       depth 25  p50     381µs  p99      640µs  wrong 0 errors 0
+   cedar-pg       depth 50  p50     910µs  p99     1094µs  wrong 0 errors 0
+wrote ./results/raw/bench-pg16-medium-cedar-pg.json
