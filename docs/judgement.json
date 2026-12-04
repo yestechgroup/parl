@@ -36,6 +36,12 @@
       "maintainability": 6,
       "operations": 6,
       "rationale": "The most complete SaaS starting point (accounts, invitations, billing hooks, pgTAP tests). Authorization itself is account membership with one role; anything finer is application code. Tightly coupled to Supabase (auth schema, extensions schema, edge functions)."
+    },
+    "cedar-pg": {
+      "developer_experience": 7,
+      "maintainability": 5,
+      "operations": 4,
+      "rationale": "Assessed independently of the prototype's author (issue #12). The richest SQL surface in the lab: policies and schemas are typed values validated on insert, with AST introspection, optional schema enforcement on writes, impact analysis of policy changes over recorded requests, and decisions that name the determining policies, all from the reference cedar-policy crate. It is the lab's own prototype: about 3,300 lines of Rust and pgrx (raw SPI calls, a snapshot-based incremental cache, a closure table maintained by triggers) plus about 1,000 lines of embedded SQL, with no upstream community, though it is well documented, pins its dependencies exactly, and has SQL test suites plus an upgrade test that compares the upgraded catalog with a fresh install, run on pg16 and pg17 in CI. Native code built per PostgreSQL major version and installed by a superuser, so it cannot run on Supabase hosted, RDS or similar services; the ancestor closure roughly triples database size on deep hierarchies, and each backend keeps and refreshes its own policy cache."
     }
   }
 }

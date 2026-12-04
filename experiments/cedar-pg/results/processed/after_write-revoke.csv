@@ -1,0 +1,7 @@
+experiment,adapter,dataset,param_name,param,duration_s,ops,errors,wrong,throughput,p50_us,p90_us,p95_us,p99_us,max_us,mean_us
+after_write.revoke,cedar-pg,tenant-rbac-100t-10000u-100000r,ops,200,0,200,0,0,0.00,857,972,1012,1057,1329,813.5
+after_write.revoke,pgperm-cedar,tenant-rbac-100t-10000u-100000r,ops,200,0,200,0,0,0.00,1082,1260,1322,1397,2285,1070.1
+after_write.revoke,native,tenant-rbac-100t-10000u-100000r,ops,200,0,200,0,0,0.00,916,1231,1347,1502,1571,953.0
+after_write.revoke,cedar-pg,hierarchy-100t-10000u-100000r,ops,200,0,200,0,0,0.00,637,780,825,1319,1455,653.5
+after_write.revoke,pgperm-cedar,hierarchy-100t-10000u-100000r,ops,200,0,200,0,0,0.00,803,1022,1114,1208,2095,832.9
+after_write.revoke,native,hierarchy-100t-10000u-100000r,ops,200,0,200,0,0,0.00,957,1268,1347,1428,1500,1008.4

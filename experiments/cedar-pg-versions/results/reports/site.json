@@ -1,0 +1,1463 @@
+{
+  "bench": [
+    {
+      "adapter": "cedar-pg@0.1.0",
+      "dataset": "tenant-rbac-100t-10000u-100000r",
+      "duration_s": 2.702756959,
+      "errors": 0,
+      "experiment": "load",
+      "extra": {
+        "db_mb": 43.958799,
+        "load_s": 2.702756959
+      },
+      "latency": {
+        "max_us": 0.0,
+        "mean_us": 0.0,
+        "p50_us": 0.0,
+        "p90_us": 0.0,
+        "p95_us": 0.0,
+        "p99_us": 0.0
+      },
+      "ops": 1,
+      "param": 100000.0,
+      "param_name": "resources",
+      "throughput": 0.0,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.1.0",
+      "dataset": "tenant-rbac-100t-10000u-100000r",
+      "duration_s": 8.0,
+      "errors": 0,
+      "experiment": "checks",
+      "extra": {
+        "allow_share": 0.36465,
+        "server_ms_per_call": 0.11544342457489072,
+        "shared_blks_hit_per_call": 29.8992385725059,
+        "shared_blks_read_per_call": 0.0
+      },
+      "latency": {
+        "max_us": 5407.0,
+        "mean_us": 193.9597441136408,
+        "p50_us": 168.0,
+        "p90_us": 262.0,
+        "p95_us": 312.0,
+        "p99_us": 504.0
+      },
+      "ops": 41112,
+      "param": 1.0,
+      "param_name": "concurrency",
+      "throughput": 5139.0,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.1.0",
+      "dataset": "tenant-rbac-100t-10000u-100000r",
+      "duration_s": 8.0,
+      "errors": 0,
+      "experiment": "checks",
+      "extra": {
+        "allow_share": 0.36465,
+        "server_ms_per_call": 0.12945501134773038,
+        "shared_blks_hit_per_call": 29.898743321544135,
+        "shared_blks_read_per_call": 0.0
+      },
+      "latency": {
+        "max_us": 10303.0,
+        "mean_us": 240.06305994568856,
+        "p50_us": 194.0,
+        "p90_us": 396.0,
+        "p95_us": 451.0,
+        "p99_us": 641.0
+      },
+      "ops": 132937,
+      "param": 4.0,
+      "param_name": "concurrency",
+      "throughput": 16617.125,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.1.0",
+      "dataset": "tenant-rbac-100t-10000u-100000r",
+      "duration_s": 8.0,
+      "errors": 0,
+      "experiment": "checks",
+      "extra": {
+        "allow_share": 0.36465,
+        "server_ms_per_call": 0.14645504397440512,
+        "shared_blks_hit_per_call": 29.899761489902595,
+        "shared_blks_read_per_call": 0.0
+      },
+      "latency": {
+        "max_us": 17455.0,
+        "mean_us": 912.0025745991874,
+        "p50_us": 861.0,
+        "p90_us": 1388.0,
+        "p95_us": 1587.0,
+        "p99_us": 2073.0
+      },
+      "ops": 140216,
+      "param": 16.0,
+      "param_name": "concurrency",
+      "throughput": 17527.0,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.1.0",
+      "dataset": "tenant-rbac-100t-10000u-100000r",
+      "duration_s": 8.0,
+      "errors": 0,
+      "experiment": "rls",
+      "extra": {
+        "avg_visible_rows": 1100.0,
+        "table_rows": 100000.0
+      },
+      "latency": {
+        "max_us": 67263.0,
+        "mean_us": 6162.919876733443,
+        "p50_us": 5439.0,
+        "p90_us": 9671.0,
+        "p95_us": 10295.0,
+        "p99_us": 12335.0
+      },
+      "ops": 1298,
+      "param": 1.0,
+      "param_name": "concurrency",
+      "throughput": 162.25,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.1.0",
+      "dataset": "tenant-rbac-100t-10000u-100000r",
+      "duration_s": 8.0,
+      "errors": 0,
+      "experiment": "rls",
+      "extra": {
+        "avg_visible_rows": 1100.0,
+        "table_rows": 100000.0
+      },
+      "latency": {
+        "max_us": 84287.0,
+        "mean_us": 31257.44873046875,
+        "p50_us": 30495.0,
+        "p90_us": 46431.0,
+        "p95_us": 51775.0,
+        "p99_us": 64031.0
+      },
+      "ops": 4096,
+      "param": 16.0,
+      "param_name": "concurrency",
+      "throughput": 512.0,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.1.0",
+      "dataset": "tenant-rbac-100t-10000u-100000r",
+      "duration_s": 0.0,
+      "errors": 0,
+      "experiment": "mutation.grant",
+      "extra": {},
+      "latency": {
+        "max_us": 3511.0,
+        "mean_us": 745.2,
+        "p50_us": 663.0,
+        "p90_us": 971.0,
+        "p95_us": 1385.0,
+        "p99_us": 1932.0
+      },
+      "ops": 200,
+      "param": 200.0,
+      "param_name": "ops",
+      "throughput": 0.0,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.1.0",
+      "dataset": "tenant-rbac-100t-10000u-100000r",
+      "duration_s": 0.0,
+      "errors": 0,
+      "experiment": "mutation.revoke",
+      "extra": {},
+      "latency": {
+        "max_us": 1626.0,
+        "mean_us": 534.8000000000002,
+        "p50_us": 498.0,
+        "p90_us": 669.0,
+        "p95_us": 833.0,
+        "p99_us": 1262.0
+      },
+      "ops": 200,
+      "param": 200.0,
+      "param_name": "ops",
+      "throughput": 0.0,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.1.0",
+      "dataset": "tenant-rbac-100t-10000u-100000r",
+      "duration_s": 0.0,
+      "errors": 0,
+      "experiment": "after_write.grant",
+      "extra": {},
+      "latency": {
+        "max_us": 56479.0,
+        "mean_us": 32277.520000000022,
+        "p50_us": 31183.0,
+        "p90_us": 39391.0,
+        "p95_us": 42591.0,
+        "p99_us": 53823.0
+      },
+      "ops": 200,
+      "param": 200.0,
+      "param_name": "ops",
+      "throughput": 0.0,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.1.0",
+      "dataset": "tenant-rbac-100t-10000u-100000r",
+      "duration_s": 0.0,
+      "errors": 0,
+      "experiment": "after_write.revoke",
+      "extra": {},
+      "latency": {
+        "max_us": 57791.0,
+        "mean_us": 31967.200000000004,
+        "p50_us": 30783.0,
+        "p90_us": 37055.0,
+        "p95_us": 47423.0,
+        "p99_us": 52479.0
+      },
+      "ops": 200,
+      "param": 200.0,
+      "param_name": "ops",
+      "throughput": 0.0,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.1.0",
+      "dataset": "tenant-rbac-100t-10000u-100000r",
+      "duration_s": 0.0,
+      "errors": 0,
+      "experiment": "after_write.steady",
+      "extra": {},
+      "latency": {
+        "max_us": 1332.0,
+        "mean_us": 343.46999999999963,
+        "p50_us": 319.0,
+        "p90_us": 462.0,
+        "p95_us": 563.0,
+        "p99_us": 721.0
+      },
+      "ops": 400,
+      "param": 400.0,
+      "param_name": "ops",
+      "throughput": 0.0,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.1.0",
+      "dataset": "hierarchy-100t-10000u-100000r",
+      "duration_s": 3.362478886,
+      "errors": 0,
+      "experiment": "load",
+      "extra": {
+        "db_mb": 51.986959,
+        "load_s": 3.362478886
+      },
+      "latency": {
+        "max_us": 0.0,
+        "mean_us": 0.0,
+        "p50_us": 0.0,
+        "p90_us": 0.0,
+        "p95_us": 0.0,
+        "p99_us": 0.0
+      },
+      "ops": 1,
+      "param": 100000.0,
+      "param_name": "resources",
+      "throughput": 0.0,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.1.0",
+      "dataset": "hierarchy-100t-10000u-100000r",
+      "duration_s": 8.0,
+      "errors": 0,
+      "experiment": "checks",
+      "extra": {
+        "allow_share": 0.31345,
+        "server_ms_per_call": 0.2148304920279714,
+        "shared_blks_hit_per_call": 67.87144855144855,
+        "shared_blks_read_per_call": 0.0
+      },
+      "latency": {
+        "max_us": 80767.0,
+        "mean_us": 318.94846390475857,
+        "p50_us": 285.0,
+        "p90_us": 418.0,
+        "p95_us": 501.0,
+        "p99_us": 672.0
+      },
+      "ops": 25031,
+      "param": 1.0,
+      "param_name": "concurrency",
+      "throughput": 3128.875,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.1.0",
+      "dataset": "hierarchy-100t-10000u-100000r",
+      "duration_s": 8.0,
+      "errors": 0,
+      "experiment": "checks",
+      "extra": {
+        "allow_share": 0.31345,
+        "server_ms_per_call": 0.24930975907243752,
+        "shared_blks_hit_per_call": 67.87040289189986,
+        "shared_blks_read_per_call": 0.0
+      },
+      "latency": {
+        "max_us": 15239.0,
+        "mean_us": 409.17082575388787,
+        "p50_us": 346.0,
+        "p90_us": 650.0,
+        "p95_us": 766.0,
+        "p99_us": 1066.0
+      },
+      "ops": 78062,
+      "param": 4.0,
+      "param_name": "concurrency",
+      "throughput": 9757.75,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.1.0",
+      "dataset": "hierarchy-100t-10000u-100000r",
+      "duration_s": 8.0,
+      "errors": 0,
+      "experiment": "checks",
+      "extra": {
+        "allow_share": 0.31345,
+        "server_ms_per_call": 0.27040967159340995,
+        "shared_blks_hit_per_call": 67.86367197982075,
+        "shared_blks_read_per_call": 0.0
+      },
+      "latency": {
+        "max_us": 29375.0,
+        "mean_us": 1370.565359477123,
+        "p50_us": 1290.0,
+        "p90_us": 2065.0,
+        "p95_us": 2389.0,
+        "p99_us": 3239.0
+      },
+      "ops": 93330,
+      "param": 16.0,
+      "param_name": "concurrency",
+      "throughput": 11666.25,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.1.0",
+      "dataset": "hierarchy-100t-10000u-100000r",
+      "duration_s": 8.0,
+      "errors": 0,
+      "experiment": "rls",
+      "extra": {
+        "avg_visible_rows": 1000.0,
+        "table_rows": 100000.0
+      },
+      "latency": {
+        "max_us": 11767.0,
+        "mean_us": 4068.1765005086463,
+        "p50_us": 3825.0,
+        "p90_us": 4839.0,
+        "p95_us": 5743.0,
+        "p99_us": 7571.0
+      },
+      "ops": 1966,
+      "param": 1.0,
+      "param_name": "concurrency",
+      "throughput": 245.75,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.1.0",
+      "dataset": "hierarchy-100t-10000u-100000r",
+      "duration_s": 8.0,
+      "errors": 0,
+      "experiment": "rls",
+      "extra": {
+        "avg_visible_rows": 1000.0,
+        "table_rows": 100000.0
+      },
+      "latency": {
+        "max_us": 56127.0,
+        "mean_us": 22575.02400706088,
+        "p50_us": 22207.0,
+        "p90_us": 33439.0,
+        "p95_us": 36735.0,
+        "p99_us": 43839.0
+      },
+      "ops": 5665,
+      "param": 16.0,
+      "param_name": "concurrency",
+      "throughput": 708.125,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.1.0",
+      "dataset": "hierarchy-100t-10000u-100000r",
+      "duration_s": 0.0,
+      "errors": 0,
+      "experiment": "mutation.grant",
+      "extra": {},
+      "latency": {
+        "max_us": 2649.0,
+        "mean_us": 584.72,
+        "p50_us": 484.0,
+        "p90_us": 782.0,
+        "p95_us": 1080.0,
+        "p99_us": 1953.0
+      },
+      "ops": 200,
+      "param": 200.0,
+      "param_name": "ops",
+      "throughput": 0.0,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.1.0",
+      "dataset": "hierarchy-100t-10000u-100000r",
+      "duration_s": 0.0,
+      "errors": 0,
+      "experiment": "mutation.revoke",
+      "extra": {},
+      "latency": {
+        "max_us": 1173.0,
+        "mean_us": 383.915,
+        "p50_us": 331.0,
+        "p90_us": 564.0,
+        "p95_us": 638.0,
+        "p99_us": 1034.0
+      },
+      "ops": 200,
+      "param": 200.0,
+      "param_name": "ops",
+      "throughput": 0.0,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.1.0",
+      "dataset": "hierarchy-100t-10000u-100000r",
+      "duration_s": 0.0,
+      "errors": 0,
+      "experiment": "mutation.reparent",
+      "extra": {
+        "avg_subtree_resources": 109.8
+      },
+      "latency": {
+        "max_us": 3199.0,
+        "mean_us": 798.8,
+        "p50_us": 686.0,
+        "p90_us": 943.0,
+        "p95_us": 1146.0,
+        "p99_us": 3199.0
+      },
+      "ops": 40,
+      "param": 109.8,
+      "param_name": "subtree_size",
+      "throughput": 0.0,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.1.0",
+      "dataset": "hierarchy-100t-10000u-100000r",
+      "duration_s": 0.0,
+      "errors": 0,
+      "experiment": "after_write.grant",
+      "extra": {},
+      "latency": {
+        "max_us": 102527.0,
+        "mean_us": 67101.36,
+        "p50_us": 65599.0,
+        "p90_us": 77247.0,
+        "p95_us": 82431.0,
+        "p99_us": 95551.0
+      },
+      "ops": 200,
+      "param": 200.0,
+      "param_name": "ops",
+      "throughput": 0.0,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.1.0",
+      "dataset": "hierarchy-100t-10000u-100000r",
+      "duration_s": 0.0,
+      "errors": 0,
+      "experiment": "after_write.revoke",
+      "extra": {},
+      "latency": {
+        "max_us": 103743.0,
+        "mean_us": 67047.68000000001,
+        "p50_us": 65439.0,
+        "p90_us": 76159.0,
+        "p95_us": 86143.0,
+        "p99_us": 94847.0
+      },
+      "ops": 200,
+      "param": 200.0,
+      "param_name": "ops",
+      "throughput": 0.0,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.1.0",
+      "dataset": "hierarchy-100t-10000u-100000r",
+      "duration_s": 0.0,
+      "errors": 0,
+      "experiment": "after_write.steady",
+      "extra": {},
+      "latency": {
+        "max_us": 1869.0,
+        "mean_us": 542.3900000000002,
+        "p50_us": 512.0,
+        "p90_us": 703.0,
+        "p95_us": 791.0,
+        "p99_us": 928.0
+      },
+      "ops": 400,
+      "param": 400.0,
+      "param_name": "ops",
+      "throughput": 0.0,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.1.0",
+      "dataset": "chain",
+      "duration_s": 0.0,
+      "errors": 0,
+      "experiment": "depth",
+      "extra": {},
+      "latency": {
+        "max_us": 2987.0,
+        "mean_us": 117.81132075471702,
+        "p50_us": 103.0,
+        "p90_us": 152.0,
+        "p95_us": 183.0,
+        "p99_us": 273.0
+      },
+      "ops": 16854,
+      "param": 1.0,
+      "param_name": "depth",
+      "throughput": 0.0,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.1.0",
+      "dataset": "chain",
+      "duration_s": 0.0,
+      "errors": 0,
+      "experiment": "depth",
+      "extra": {},
+      "latency": {
+        "max_us": 3259.0,
+        "mean_us": 111.5388330431853,
+        "p50_us": 105.0,
+        "p90_us": 126.0,
+        "p95_us": 140.0,
+        "p99_us": 184.0
+      },
+      "ops": 17807,
+      "param": 2.0,
+      "param_name": "depth",
+      "throughput": 0.0,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.1.0",
+      "dataset": "chain",
+      "duration_s": 0.0,
+      "errors": 0,
+      "experiment": "depth",
+      "extra": {},
+      "latency": {
+        "max_us": 3071.0,
+        "mean_us": 133.68844187298166,
+        "p50_us": 126.0,
+        "p90_us": 154.0,
+        "p95_us": 167.0,
+        "p99_us": 212.0
+      },
+      "ops": 14864,
+      "param": 5.0,
+      "param_name": "depth",
+      "throughput": 0.0,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.1.0",
+      "dataset": "chain",
+      "duration_s": 0.0,
+      "errors": 0,
+      "experiment": "depth",
+      "extra": {},
+      "latency": {
+        "max_us": 3277.0,
+        "mean_us": 216.5078465562335,
+        "p50_us": 184.0,
+        "p90_us": 306.0,
+        "p95_us": 366.0,
+        "p99_us": 513.0
+      },
+      "ops": 9176,
+      "param": 10.0,
+      "param_name": "depth",
+      "throughput": 0.0,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.1.0",
+      "dataset": "chain",
+      "duration_s": 0.0,
+      "errors": 0,
+      "experiment": "depth",
+      "extra": {},
+      "latency": {
+        "max_us": 6107.0,
+        "mean_us": 491.62231016571826,
+        "p50_us": 432.0,
+        "p90_us": 706.0,
+        "p95_us": 767.0,
+        "p99_us": 887.0
+      },
+      "ops": 4043,
+      "param": 25.0,
+      "param_name": "depth",
+      "throughput": 0.0,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.1.0",
+      "dataset": "chain",
+      "duration_s": 0.0,
+      "errors": 0,
+      "experiment": "depth",
+      "extra": {},
+      "latency": {
+        "max_us": 2731.0,
+        "mean_us": 1027.7916230366495,
+        "p50_us": 977.0,
+        "p90_us": 1082.0,
+        "p95_us": 1639.0,
+        "p99_us": 1893.0
+      },
+      "ops": 1910,
+      "param": 50.0,
+      "param_name": "depth",
+      "throughput": 0.0,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.2.0",
+      "dataset": "tenant-rbac-100t-10000u-100000r",
+      "duration_s": 3.663901825,
+      "errors": 0,
+      "experiment": "load",
+      "extra": {
+        "db_mb": 71.696911,
+        "load_s": 3.663901825
+      },
+      "latency": {
+        "max_us": 0.0,
+        "mean_us": 0.0,
+        "p50_us": 0.0,
+        "p90_us": 0.0,
+        "p95_us": 0.0,
+        "p99_us": 0.0
+      },
+      "ops": 1,
+      "param": 100000.0,
+      "param_name": "resources",
+      "throughput": 0.0,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.2.0",
+      "dataset": "tenant-rbac-100t-10000u-100000r",
+      "duration_s": 8.0,
+      "errors": 0,
+      "experiment": "checks",
+      "extra": {
+        "allow_share": 0.36465,
+        "server_ms_per_call": 0.0850753696692605,
+        "shared_blks_hit_per_call": 25.916731517509728,
+        "shared_blks_read_per_call": 0.0
+      },
+      "latency": {
+        "max_us": 3409.0,
+        "mean_us": 155.00536881419225,
+        "p50_us": 143.0,
+        "p90_us": 205.0,
+        "p95_us": 264.0,
+        "p99_us": 368.0
+      },
+      "ops": 51408,
+      "param": 1.0,
+      "param_name": "concurrency",
+      "throughput": 6426.0,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.2.0",
+      "dataset": "tenant-rbac-100t-10000u-100000r",
+      "duration_s": 8.0,
+      "errors": 0,
+      "experiment": "checks",
+      "extra": {
+        "allow_share": 0.36465,
+        "server_ms_per_call": 0.10261801374353605,
+        "shared_blks_hit_per_call": 25.918149746743136,
+        "shared_blks_read_per_call": 0.0
+      },
+      "latency": {
+        "max_us": 7515.0,
+        "mean_us": 209.50973902307663,
+        "p50_us": 174.0,
+        "p90_us": 338.0,
+        "p95_us": 398.0,
+        "p99_us": 585.0
+      },
+      "ops": 152274,
+      "param": 4.0,
+      "param_name": "concurrency",
+      "throughput": 19034.25,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.2.0",
+      "dataset": "tenant-rbac-100t-10000u-100000r",
+      "duration_s": 8.0,
+      "errors": 0,
+      "experiment": "checks",
+      "extra": {
+        "allow_share": 0.36465,
+        "server_ms_per_call": 0.10797847848585744,
+        "shared_blks_hit_per_call": 25.912051833974736,
+        "shared_blks_read_per_call": 0.0
+      },
+      "latency": {
+        "max_us": 9727.0,
+        "mean_us": 694.3691757051071,
+        "p50_us": 646.0,
+        "p90_us": 1039.0,
+        "p95_us": 1211.0,
+        "p99_us": 1697.0
+      },
+      "ops": 184121,
+      "param": 16.0,
+      "param_name": "concurrency",
+      "throughput": 23015.125,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.2.0",
+      "dataset": "tenant-rbac-100t-10000u-100000r",
+      "duration_s": 8.0,
+      "errors": 0,
+      "experiment": "rls",
+      "extra": {
+        "avg_visible_rows": 1100.0,
+        "table_rows": 100000.0
+      },
+      "latency": {
+        "max_us": 12351.0,
+        "mean_us": 4258.748668796594,
+        "p50_us": 3827.0,
+        "p90_us": 6723.0,
+        "p95_us": 6979.0,
+        "p99_us": 7567.0
+      },
+      "ops": 1878,
+      "param": 1.0,
+      "param_name": "concurrency",
+      "throughput": 234.75,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.2.0",
+      "dataset": "tenant-rbac-100t-10000u-100000r",
+      "duration_s": 8.0,
+      "errors": 0,
+      "experiment": "rls",
+      "extra": {
+        "avg_visible_rows": 1100.0,
+        "table_rows": 100000.0
+      },
+      "latency": {
+        "max_us": 70015.0,
+        "mean_us": 23091.2967310818,
+        "p50_us": 22287.0,
+        "p90_us": 35967.0,
+        "p95_us": 39967.0,
+        "p99_us": 49631.0
+      },
+      "ops": 5537,
+      "param": 16.0,
+      "param_name": "concurrency",
+      "throughput": 692.125,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.2.0",
+      "dataset": "tenant-rbac-100t-10000u-100000r",
+      "duration_s": 0.0,
+      "errors": 0,
+      "experiment": "mutation.grant",
+      "extra": {},
+      "latency": {
+        "max_us": 9775.0,
+        "mean_us": 1146.6049999999998,
+        "p50_us": 952.0,
+        "p90_us": 1432.0,
+        "p95_us": 2573.0,
+        "p99_us": 3617.0
+      },
+      "ops": 200,
+      "param": 200.0,
+      "param_name": "ops",
+      "throughput": 0.0,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.2.0",
+      "dataset": "tenant-rbac-100t-10000u-100000r",
+      "duration_s": 0.0,
+      "errors": 0,
+      "experiment": "mutation.revoke",
+      "extra": {},
+      "latency": {
+        "max_us": 2937.0,
+        "mean_us": 736.6400000000002,
+        "p50_us": 686.0,
+        "p90_us": 873.0,
+        "p95_us": 1284.0,
+        "p99_us": 1927.0
+      },
+      "ops": 200,
+      "param": 200.0,
+      "param_name": "ops",
+      "throughput": 0.0,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.2.0",
+      "dataset": "tenant-rbac-100t-10000u-100000r",
+      "duration_s": 0.0,
+      "errors": 0,
+      "experiment": "after_write.grant",
+      "extra": {},
+      "latency": {
+        "max_us": 1984.0,
+        "mean_us": 872.3950000000002,
+        "p50_us": 899.0,
+        "p90_us": 1012.0,
+        "p95_us": 1061.0,
+        "p99_us": 1144.0
+      },
+      "ops": 200,
+      "param": 200.0,
+      "param_name": "ops",
+      "throughput": 0.0,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.2.0",
+      "dataset": "tenant-rbac-100t-10000u-100000r",
+      "duration_s": 0.0,
+      "errors": 0,
+      "experiment": "after_write.revoke",
+      "extra": {},
+      "latency": {
+        "max_us": 1329.0,
+        "mean_us": 813.4599999999998,
+        "p50_us": 857.0,
+        "p90_us": 972.0,
+        "p95_us": 1012.0,
+        "p99_us": 1057.0
+      },
+      "ops": 200,
+      "param": 200.0,
+      "param_name": "ops",
+      "throughput": 0.0,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.2.0",
+      "dataset": "tenant-rbac-100t-10000u-100000r",
+      "duration_s": 0.0,
+      "errors": 0,
+      "experiment": "after_write.steady",
+      "extra": {},
+      "latency": {
+        "max_us": 2257.0,
+        "mean_us": 380.40500000000014,
+        "p50_us": 385.0,
+        "p90_us": 491.0,
+        "p95_us": 523.0,
+        "p99_us": 636.0
+      },
+      "ops": 400,
+      "param": 400.0,
+      "param_name": "ops",
+      "throughput": 0.0,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.2.0",
+      "dataset": "hierarchy-100t-10000u-100000r",
+      "duration_s": 6.846147459,
+      "errors": 0,
+      "experiment": "load",
+      "extra": {
+        "db_mb": 154.403343,
+        "load_s": 6.846147459
+      },
+      "latency": {
+        "max_us": 0.0,
+        "mean_us": 0.0,
+        "p50_us": 0.0,
+        "p90_us": 0.0,
+        "p95_us": 0.0,
+        "p99_us": 0.0
+      },
+      "ops": 1,
+      "param": 100000.0,
+      "param_name": "resources",
+      "throughput": 0.0,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.2.0",
+      "dataset": "hierarchy-100t-10000u-100000r",
+      "duration_s": 8.0,
+      "errors": 0,
+      "experiment": "checks",
+      "extra": {
+        "allow_share": 0.31345,
+        "server_ms_per_call": 0.14238759405537585,
+        "shared_blks_hit_per_call": 41.53600511865984,
+        "shared_blks_read_per_call": 0.0
+      },
+      "latency": {
+        "max_us": 7207.0,
+        "mean_us": 231.98918195829825,
+        "p50_us": 216.0,
+        "p90_us": 320.0,
+        "p95_us": 372.0,
+        "p99_us": 475.0
+      },
+      "ops": 34387,
+      "param": 1.0,
+      "param_name": "concurrency",
+      "throughput": 4298.375,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.2.0",
+      "dataset": "hierarchy-100t-10000u-100000r",
+      "duration_s": 8.0,
+      "errors": 0,
+      "experiment": "checks",
+      "extra": {
+        "allow_share": 0.31345,
+        "server_ms_per_call": 0.16053286350400478,
+        "shared_blks_hit_per_call": 41.545665353808026,
+        "shared_blks_read_per_call": 0.0
+      },
+      "latency": {
+        "max_us": 21759.0,
+        "mean_us": 282.41394867439755,
+        "p50_us": 240.0,
+        "p90_us": 455.0,
+        "p95_us": 538.0,
+        "p99_us": 744.0
+      },
+      "ops": 113043,
+      "param": 4.0,
+      "param_name": "concurrency",
+      "throughput": 14130.375,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.2.0",
+      "dataset": "hierarchy-100t-10000u-100000r",
+      "duration_s": 8.0,
+      "errors": 0,
+      "experiment": "checks",
+      "extra": {
+        "allow_share": 0.31345,
+        "server_ms_per_call": 0.1925521246974181,
+        "shared_blks_hit_per_call": 41.55243392910435,
+        "shared_blks_read_per_call": 0.0
+      },
+      "latency": {
+        "max_us": 9151.0,
+        "mean_us": 1059.098496016432,
+        "p50_us": 990.0,
+        "p90_us": 1608.0,
+        "p95_us": 1874.0,
+        "p99_us": 2509.0
+      },
+      "ops": 120746,
+      "param": 16.0,
+      "param_name": "concurrency",
+      "throughput": 15093.25,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.2.0",
+      "dataset": "hierarchy-100t-10000u-100000r",
+      "duration_s": 8.0,
+      "errors": 0,
+      "experiment": "rls",
+      "extra": {
+        "avg_visible_rows": 1000.0,
+        "table_rows": 100000.0
+      },
+      "latency": {
+        "max_us": 10455.0,
+        "mean_us": 4392.114222954418,
+        "p50_us": 4235.0,
+        "p90_us": 5399.0,
+        "p95_us": 6391.0,
+        "p99_us": 7247.0
+      },
+      "ops": 1821,
+      "param": 1.0,
+      "param_name": "concurrency",
+      "throughput": 227.625,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.2.0",
+      "dataset": "hierarchy-100t-10000u-100000r",
+      "duration_s": 8.0,
+      "errors": 0,
+      "experiment": "rls",
+      "extra": {
+        "avg_visible_rows": 1000.0,
+        "table_rows": 100000.0
+      },
+      "latency": {
+        "max_us": 62239.0,
+        "mean_us": 21843.821379781424,
+        "p50_us": 21407.0,
+        "p90_us": 32863.0,
+        "p95_us": 36607.0,
+        "p99_us": 44575.0
+      },
+      "ops": 5856,
+      "param": 16.0,
+      "param_name": "concurrency",
+      "throughput": 732.0,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.2.0",
+      "dataset": "hierarchy-100t-10000u-100000r",
+      "duration_s": 0.0,
+      "errors": 0,
+      "experiment": "mutation.grant",
+      "extra": {},
+      "latency": {
+        "max_us": 2855.0,
+        "mean_us": 931.85,
+        "p50_us": 860.0,
+        "p90_us": 1260.0,
+        "p95_us": 1908.0,
+        "p99_us": 2439.0
+      },
+      "ops": 200,
+      "param": 200.0,
+      "param_name": "ops",
+      "throughput": 0.0,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.2.0",
+      "dataset": "hierarchy-100t-10000u-100000r",
+      "duration_s": 0.0,
+      "errors": 0,
+      "experiment": "mutation.revoke",
+      "extra": {},
+      "latency": {
+        "max_us": 1466.0,
+        "mean_us": 605.0799999999998,
+        "p50_us": 583.0,
+        "p90_us": 733.0,
+        "p95_us": 924.0,
+        "p99_us": 1439.0
+      },
+      "ops": 200,
+      "param": 200.0,
+      "param_name": "ops",
+      "throughput": 0.0,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.2.0",
+      "dataset": "hierarchy-100t-10000u-100000r",
+      "duration_s": 0.0,
+      "errors": 0,
+      "experiment": "mutation.reparent",
+      "extra": {
+        "avg_subtree_resources": 109.8
+      },
+      "latency": {
+        "max_us": 8039.0,
+        "mean_us": 5673.624999999999,
+        "p50_us": 5179.0,
+        "p90_us": 7383.0,
+        "p95_us": 7767.0,
+        "p99_us": 8039.0
+      },
+      "ops": 40,
+      "param": 109.8,
+      "param_name": "subtree_size",
+      "throughput": 0.0,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.2.0",
+      "dataset": "hierarchy-100t-10000u-100000r",
+      "duration_s": 0.0,
+      "errors": 0,
+      "experiment": "after_write.grant",
+      "extra": {},
+      "latency": {
+        "max_us": 1237.0,
+        "mean_us": 655.605,
+        "p50_us": 632.0,
+        "p90_us": 807.0,
+        "p95_us": 850.0,
+        "p99_us": 1000.0
+      },
+      "ops": 200,
+      "param": 200.0,
+      "param_name": "ops",
+      "throughput": 0.0,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.2.0",
+      "dataset": "hierarchy-100t-10000u-100000r",
+      "duration_s": 0.0,
+      "errors": 0,
+      "experiment": "after_write.revoke",
+      "extra": {},
+      "latency": {
+        "max_us": 1455.0,
+        "mean_us": 653.4550000000002,
+        "p50_us": 637.0,
+        "p90_us": 780.0,
+        "p95_us": 825.0,
+        "p99_us": 1319.0
+      },
+      "ops": 200,
+      "param": 200.0,
+      "param_name": "ops",
+      "throughput": 0.0,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.2.0",
+      "dataset": "hierarchy-100t-10000u-100000r",
+      "duration_s": 0.0,
+      "errors": 0,
+      "experiment": "after_write.steady",
+      "extra": {},
+      "latency": {
+        "max_us": 2041.0,
+        "mean_us": 292.12,
+        "p50_us": 271.0,
+        "p90_us": 373.0,
+        "p95_us": 420.0,
+        "p99_us": 596.0
+      },
+      "ops": 400,
+      "param": 400.0,
+      "param_name": "ops",
+      "throughput": 0.0,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.2.0",
+      "dataset": "chain",
+      "duration_s": 0.0,
+      "errors": 0,
+      "experiment": "depth",
+      "extra": {},
+      "latency": {
+        "max_us": 4819.0,
+        "mean_us": 134.20917815625856,
+        "p50_us": 110.0,
+        "p90_us": 204.0,
+        "p95_us": 259.0,
+        "p99_us": 355.0
+      },
+      "ops": 14796,
+      "param": 1.0,
+      "param_name": "depth",
+      "throughput": 0.0,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.2.0",
+      "dataset": "chain",
+      "duration_s": 0.0,
+      "errors": 0,
+      "experiment": "depth",
+      "extra": {},
+      "latency": {
+        "max_us": 4723.0,
+        "mean_us": 167.08028583438414,
+        "p50_us": 135.0,
+        "p90_us": 259.0,
+        "p95_us": 303.0,
+        "p99_us": 420.0
+      },
+      "ops": 11895,
+      "param": 2.0,
+      "param_name": "depth",
+      "throughput": 0.0,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.2.0",
+      "dataset": "chain",
+      "duration_s": 0.0,
+      "errors": 0,
+      "experiment": "depth",
+      "extra": {},
+      "latency": {
+        "max_us": 5699.0,
+        "mean_us": 137.5494703316485,
+        "p50_us": 126.0,
+        "p90_us": 165.0,
+        "p95_us": 187.0,
+        "p99_us": 268.0
+      },
+      "ops": 14443,
+      "param": 5.0,
+      "param_name": "depth",
+      "throughput": 0.0,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.2.0",
+      "dataset": "chain",
+      "duration_s": 0.0,
+      "errors": 0,
+      "experiment": "depth",
+      "extra": {},
+      "latency": {
+        "max_us": 55135.0,
+        "mean_us": 171.88179916317998,
+        "p50_us": 142.0,
+        "p90_us": 209.0,
+        "p95_us": 258.0,
+        "p99_us": 502.0
+      },
+      "ops": 11472,
+      "param": 10.0,
+      "param_name": "depth",
+      "throughput": 0.0,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.2.0",
+      "dataset": "chain",
+      "duration_s": 0.0,
+      "errors": 0,
+      "experiment": "depth",
+      "extra": {},
+      "latency": {
+        "max_us": 5923.0,
+        "mean_us": 190.04516314228292,
+        "p50_us": 150.0,
+        "p90_us": 271.0,
+        "p95_us": 377.0,
+        "p99_us": 627.0
+      },
+      "ops": 10451,
+      "param": 25.0,
+      "param_name": "depth",
+      "throughput": 0.0,
+      "wrong": 0
+    },
+    {
+      "adapter": "cedar-pg@0.2.0",
+      "dataset": "chain",
+      "duration_s": 0.0,
+      "errors": 0,
+      "experiment": "depth",
+      "extra": {},
+      "latency": {
+        "max_us": 10999.0,
+        "mean_us": 264.31291611185105,
+        "p50_us": 209.0,
+        "p90_us": 406.0,
+        "p95_us": 463.0,
+        "p99_us": 637.0
+      },
+      "ops": 7510,
+      "param": 50.0,
+      "param_name": "depth",
+      "throughput": 0.0,
+      "wrong": 0
+    }
+  ],
+  "bench_runs": [
+    {
+      "host_cpus": 4,
+      "lab_git_commit": "42f0d6d0d038",
+      "notes": [
+        "duration 8s, warm-up 2s, concurrency [1, 4, 16], sample 20000 requests; client and server share the host",
+        "cedar_pg 0.1.0 (commit 61ecb6b), cedar-pg rows relabelled cedar-pg@0.1.0"
+      ],
+      "postgres_version": "PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit",
+      "settings": {
+        "effective_cache_size": "2GB",
+        "fsync": "off",
+        "full_page_writes": "off",
+        "jit": "off",
+        "max_connections": "200",
+        "random_page_cost": "1.1",
+        "server_version": "16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+        "shared_buffers": "512MB",
+        "shared_preload_libraries": "pg_stat_statements",
+        "synchronous_commit": "off",
+        "track_io_timing": "on",
+        "work_mem": "16MB"
+      },
+      "started_at": "2026-12-04T15:42:52.175759975+00:00",
+      "upstream": {
+        "basejump-accounts": "usebasejump/basejump@7a1f95ccef74 (supabase/migrations/20240414161947_basejump-accounts.sql)",
+        "basejump-billing": "usebasejump/basejump@7a1f95ccef74 (supabase/migrations/20240414162131_basejump-billing.sql)",
+        "basejump-invitations": "usebasejump/basejump@7a1f95ccef74 (supabase/migrations/20240414162100_basejump-invitations.sql)",
+        "basejump-setup": "usebasejump/basejump@7a1f95ccef74 (supabase/migrations/20240414161707_basejump-setup.sql)",
+        "pg_permissions": "kiwicopple/pg-extensions@7d7a14db1992 (pg_permissions/pg_permissions--0.1.0.sql)",
+        "pgho_permissions": "asghonim/pgho_permissions@077ab341aade (pgho_permissions--0.0.18.sql)"
+      }
+    },
+    {
+      "host_cpus": 4,
+      "lab_git_commit": "38a664ad4718",
+      "notes": [
+        "duration 8s, warm-up 2s, concurrency [1, 4, 16], sample 20000 requests; client and server share the host",
+        "cedar_pg 0.2.0 (commit 38a664a), cedar-pg rows relabelled cedar-pg@0.2.0"
+      ],
+      "postgres_version": "PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit",
+      "settings": {
+        "effective_cache_size": "2GB",
+        "fsync": "off",
+        "full_page_writes": "off",
+        "jit": "off",
+        "max_connections": "200",
+        "random_page_cost": "1.1",
+        "server_version": "16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)",
+        "shared_buffers": "512MB",
+        "shared_preload_libraries": "pg_stat_statements",
+        "synchronous_commit": "off",
+        "track_io_timing": "on",
+        "work_mem": "16MB"
+      },
+      "started_at": "2026-12-04T15:27:49.456065001+00:00",
+      "upstream": {
+        "basejump-accounts": "usebasejump/basejump@7a1f95ccef74 (supabase/migrations/20240414161947_basejump-accounts.sql)",
+        "basejump-billing": "usebasejump/basejump@7a1f95ccef74 (supabase/migrations/20240414162131_basejump-billing.sql)",
+        "basejump-invitations": "usebasejump/basejump@7a1f95ccef74 (supabase/migrations/20240414162100_basejump-invitations.sql)",
+        "basejump-setup": "usebasejump/basejump@7a1f95ccef74 (supabase/migrations/20240414161707_basejump-setup.sql)",
+        "pg_permissions": "kiwicopple/pg-extensions@7d7a14db1992 (pg_permissions/pg_permissions--0.1.0.sql)",
+        "pgho_permissions": "asghonim/pgho_permissions@077ab341aade (pgho_permissions--0.0.18.sql)"
+      }
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "rbac",
+      "label": "RBAC"
+    },
+    {
+      "id": "tenant_scoped_roles",
+      "label": "Tenant-scoped roles"
+    },
+    {
+      "id": "multiple_roles_per_scope",
+      "label": "Several roles per user and tenant"
+    },
+    {
+      "id": "role_inheritance",
+      "label": "Role inheritance"
+    },
+    {
+      "id": "teams",
+      "label": "Group principals (teams)"
+    },
+    {
+      "id": "nested_teams",
+      "label": "Nested teams"
+    },
+    {
+      "id": "multi_team_membership",
+      "label": "User in several teams"
+    },
+    {
+      "id": "resource_grants",
+      "label": "Resource-level grants"
+    },
+    {
+      "id": "resource_hierarchy",
+      "label": "Resource hierarchy inheritance"
+    },
+    {
+      "id": "reparenting",
+      "label": "Reparenting resources"
+    },
+    {
+      "id": "explicit_deny",
+      "label": "Explicit deny"
+    },
+    {
+      "id": "deny_overrides",
+      "label": "Deny-overrides precedence"
+    },
+    {
+      "id": "most_specific_wins",
+      "label": "Most-specific-wins precedence"
+    },
+    {
+      "id": "abac",
+      "label": "Attribute conditions (ABAC)"
+    },
+    {
+      "id": "list_accessible",
+      "label": "List accessible resources"
+    },
+    {
+      "id": "rls_enforcement",
+      "label": "RLS enforcement"
+    },
+    {
+      "id": "decision_explanation",
+      "label": "Decision explanation"
+    },
+    {
+      "id": "account_management",
+      "label": "Accounts and invitations"
+    }
+  ],
+  "generated_by": "lab report"
+}

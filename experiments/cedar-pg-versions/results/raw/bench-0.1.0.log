@@ -1,0 +1,32 @@
+== dataset tenant-rbac-100t-10000u-100000r: 10000 users, 0 teams, 100000 resources, 10991 grants, 0 denies
+   cedar-pg       loaded in 2.7s, database 44.0 MB
+   cedar-pg       checks c=1        5139 ops/s  p50     168µs  p99      504µs  wrong 0 errors 0
+   cedar-pg       checks c=4       16617 ops/s  p50     194µs  p99      641µs  wrong 0 errors 0
+   cedar-pg       checks c=16      17527 ops/s  p50     861µs  p99     2073µs  wrong 0 errors 0
+   cedar-pg       rls    c=1       162.2 req/s  p50    5439µs  p99    12335µs  wrong 0 errors 0
+   cedar-pg       rls    c=16      512.0 req/s  p50   30495µs  p99    64031µs  wrong 0 errors 0
+   cedar-pg       mutation.grant         p50     663µs  p99     1932µs  errors 0
+   cedar-pg       mutation.revoke        p50     498µs  p99     1262µs  errors 0
+   cedar-pg       after_write.grant      p50   31183µs  p95    42591µs  errors 0
+   cedar-pg       after_write.revoke     p50   30783µs  p95    47423µs  errors 0
+   cedar-pg       after_write.steady     p50     319µs  p95      563µs  errors 0
+== dataset hierarchy-100t-10000u-100000r: 10000 users, 400 teams, 100000 resources, 20398 grants, 300 denies
+   cedar-pg       loaded in 3.4s, database 52.0 MB
+   cedar-pg       checks c=1        3129 ops/s  p50     285µs  p99      672µs  wrong 0 errors 0
+   cedar-pg       checks c=4        9758 ops/s  p50     346µs  p99     1066µs  wrong 0 errors 0
+   cedar-pg       checks c=16      11666 ops/s  p50    1290µs  p99     3239µs  wrong 0 errors 0
+   cedar-pg       rls    c=1       245.8 req/s  p50    3825µs  p99     7571µs  wrong 0 errors 0
+   cedar-pg       rls    c=16      708.1 req/s  p50   22207µs  p99    43839µs  wrong 0 errors 0
+   cedar-pg       mutation.grant         p50     484µs  p99     1953µs  errors 0
+   cedar-pg       mutation.revoke        p50     331µs  p99     1034µs  errors 0
+   cedar-pg       mutation.reparent      p50     686µs  p99     3199µs  errors 0
+   cedar-pg       after_write.grant      p50   65599µs  p95    82431µs  errors 0
+   cedar-pg       after_write.revoke     p50   65439µs  p95    86143µs  errors 0
+   cedar-pg       after_write.steady     p50     512µs  p95      791µs  errors 0
+   cedar-pg       depth 1   p50     103µs  p99      273µs  wrong 0 errors 0
+   cedar-pg       depth 2   p50     105µs  p99      184µs  wrong 0 errors 0
+   cedar-pg       depth 5   p50     126µs  p99      212µs  wrong 0 errors 0
+   cedar-pg       depth 10  p50     184µs  p99      513µs  wrong 0 errors 0
+   cedar-pg       depth 25  p50     432µs  p99      887µs  wrong 0 errors 0
+   cedar-pg       depth 50  p50     977µs  p99     1893µs  wrong 0 errors 0
+wrote ./results/raw/bench-pg16-medium-v0.1.json

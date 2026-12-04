@@ -4,6 +4,7 @@
 #   * tests/smoke.sql   the extension's regression test
 #   * tests/cache.sql   policy cache maintenance: incremental updates, rollbacks, other sessions
 #   * tests/features.sql schema enforcement, request recording and policy change impact analysis
+#   * tests/grants.sql   a non-owner role writing the tables with exactly the documented grants
 #   * tests/upgrade.sh  CREATE EXTENSION at 0.1.0, load policies, ALTER EXTENSION UPDATE, check
 #                       the decisions are unchanged and the result matches a fresh install
 #   * lab conformance   (pg16 only) the lab's scenarios, RLS and random checks against the oracle
@@ -127,6 +128,11 @@ jobs:
         run: |
           createdb cedar_features
           psql -X -v ON_ERROR_STOP=1 -d cedar_features -f extensions/cedar_pg/tests/features.sql
+
+      - name: Delegated writer grants (tests/grants.sql)
+        run: |
+          createdb cedar_grants
+          psql -X -v ON_ERROR_STOP=1 -d cedar_grants -f extensions/cedar_pg/tests/grants.sql
 
       - name: Upgrade test (tests/upgrade.sh)
         env:
