@@ -1,2 +1,113 @@
 == dataset tenant-rbac-10t-100u-1000r: 100 users, 0 teams, 1000 resources, 109 grants, 0 denies
    native         loaded in 0.2s, database 8.3 MB
+   native         checks c=1         791 ops/s  p50    1180µs  p99     1877µs  wrong 0 errors 0
+   native         checks c=4        1735 ops/s  p50    1503µs  p99    28351µs  wrong 0 errors 0
+   native         checks c=16       1584 ops/s  p50    5515µs  p99    54943µs  wrong 0 errors 0
+   native         rls    c=1       455.8 req/s  p50    2053µs  p99     3429µs  wrong 0 errors 0
+   native         rls    c=16     1188.5 req/s  p50    9327µs  p99    50975µs  wrong 0 errors 0
+   native         mutation.grant         p50     379µs  p99     1059µs  errors 0
+   native         mutation.revoke        p50     375µs  p99      770µs  errors 0
+   pgperm-rbac    loaded in 0.1s, database 9.8 MB
+   pgperm-rbac    checks c=1        6168 ops/s  p50     149µs  p99      337µs  wrong 0 errors 0
+   pgperm-rbac    checks c=4       15400 ops/s  p50     234µs  p99      626µs  wrong 0 errors 0
+   pgperm-rbac    checks c=16      27146 ops/s  p50     498µs  p99     2077µs  wrong 0 errors 0
+   pgperm-rbac    rls    c=1      1525.5 req/s  p50     608µs  p99     1163µs  wrong 0 errors 0
+   pgperm-rbac    rls    c=16     6664.1 req/s  p50    2195µs  p99     6343µs  wrong 0 errors 0
+   pgperm-rbac    mutation.grant         p50     681µs  p99     1552µs  errors 0
+   pgperm-rbac    mutation.revoke        p50     603µs  p99     1215µs  errors 0
+   pgperm-fga     loaded in 0.2s, database 10.3 MB
+   pgperm-fga     checks c=1         634 ops/s  p50    1537µs  p99     2961µs  wrong 0 errors 0
+   pgperm-fga     checks c=4        1308 ops/s  p50    2025µs  p99    30975µs  wrong 0 errors 0
+   pgperm-fga     checks c=16       1245 ops/s  p50    6743µs  p99    61215µs  wrong 0 errors 0
+   pgperm-fga     rls    c=1        44.9 req/s  p50   20623µs  p99    35391µs  wrong 0 errors 0
+   pgperm-fga     rls    c=16       89.0 req/s  p50  184703µs  p99   360191µs  wrong 0 errors 0
+   pgperm-fga     mutation.grant         p50    1221µs  p99     3997µs  errors 0
+   pgperm-fga     mutation.revoke        p50    1344µs  p99     3237µs  errors 0
+   pgperm-cedar   loaded in 0.4s, database 10.4 MB
+   pgperm-cedar   checks c=1         951 ops/s  p50     992µs  p99     1658µs  wrong 0 errors 0
+   pgperm-cedar   checks c=4        2147 ops/s  p50    1257µs  p99    22095µs  wrong 0 errors 0
+   pgperm-cedar   checks c=16       2084 ops/s  p50    4147µs  p99    50719µs  wrong 0 errors 0
+   pgperm-cedar   rls    c=1       724.2 req/s  p50    1297µs  p99     2377µs  wrong 0 errors 0
+   pgperm-cedar   rls    c=16     2114.4 req/s  p50    5819µs  p99    33119µs  wrong 0 errors 0
+   pgperm-cedar   mutation.grant         p50    1671µs  p99     5383µs  errors 0
+   pgperm-cedar   mutation.revoke        p50    1261µs  p99     3967µs  errors 0
+   pgho           loaded in 0.2s, database 9.8 MB
+   pgho           checks c=1        1612 ops/s  p50     581µs  p99     1041µs  wrong 0 errors 0
+   pgho           checks c=4        4412 ops/s  p50     698µs  p99     3585µs  wrong 0 errors 0
+   pgho           checks c=16       4418 ops/s  p50    2143µs  p99    40223µs  wrong 0 errors 0
+   pgho           rls    c=1        28.5 req/s  p50   33759µs  p99    52831µs  wrong 0 errors 0
+   pgho           rls    c=16       52.5 req/s  p50  295679µs  p99   556543µs  wrong 0 errors 0
+   pgho           mutation.grant         p50    1680µs  p99     3897µs  errors 0
+   pgho           mutation.revoke        p50    3961µs  p99     7243µs  errors 0
+   basejump       loaded in 0.1s, database 8.8 MB
+   basejump       checks c=1        3538 ops/s  p50     251µs  p99      592µs  wrong 0 errors 0
+   basejump       checks c=4        9674 ops/s  p50     369µs  p99      976µs  wrong 0 errors 0
+   basejump       checks c=16      11016 ops/s  p50     957µs  p99    20031µs  wrong 0 errors 0
+   basejump       rls    c=1      1003.2 req/s  p50     944µs  p99     1730µs  wrong 0 errors 0
+   basejump       rls    c=16     3653.5 req/s  p50    3819µs  p99    17391µs  wrong 0 errors 0
+   basejump       mutation.grant         p50     387µs  p99     1314µs  errors 0
+   basejump       mutation.revoke        p50     331µs  p99     1821µs  errors 0
+== dataset hierarchy-10t-100u-1000r: 100 users, 40 teams, 1000 resources, 240 grants, 30 denies
+   native         loaded in 0.1s, database 8.6 MB
+   native         checks c=1         814 ops/s  p50    1155µs  p99     1934µs  wrong 0 errors 0
+   native         checks c=4        1810 ops/s  p50    1403µs  p99    27263µs  wrong 0 errors 0
+   native         checks c=16       1753 ops/s  p50    5003µs  p99    52959µs  wrong 0 errors 0
+   native         rls    c=1       443.4 req/s  p50    2165µs  p99     3525µs  wrong 0 errors 0
+   native         rls    c=16     1096.9 req/s  p50    9895µs  p99    54239µs  wrong 0 errors 0
+   native         mutation.grant         p50     355µs  p99      634µs  errors 0
+   native         mutation.revoke        p50     346µs  p99      722µs  errors 0
+   native         mutation.reparent      p50     813µs  p99     1073µs  errors 0
+   pgperm-rbac    skipped (dataset needs capabilities it lacks)
+   pgperm-fga     loaded in 0.2s, database 10.5 MB
+   pgperm-fga     checks c=1         380 ops/s  p50    2475µs  p99     5463µs  wrong 0 errors 0
+   pgperm-fga     checks c=4         764 ops/s  p50    3387µs  p99    40895µs  wrong 0 errors 0
+   pgperm-fga     checks c=16        697 ops/s  p50   12639µs  p99    78463µs  wrong 0 errors 0
+   pgperm-fga     rls    c=1        43.5 req/s  p50   21471µs  p99    37663µs  wrong 0 errors 0
+   pgperm-fga     rls    c=16       87.0 req/s  p50  182527µs  p99   394495µs  wrong 0 errors 0
+   pgperm-fga     mutation.grant         p50    1254µs  p99     4923µs  errors 0
+   pgperm-fga     mutation.revoke        p50    1416µs  p99     3527µs  errors 0
+   pgperm-fga     mutation.reparent      p50    4359µs  p99     6603µs  errors 0
+   pgperm-cedar   loaded in 0.6s, database 10.8 MB
+   pgperm-cedar   checks c=1         914 ops/s  p50    1034µs  p99     1775µs  wrong 0 errors 0
+   pgperm-cedar   checks c=4        2149 ops/s  p50    1217µs  p99    24063µs  wrong 0 errors 0
+   pgperm-cedar   checks c=16       2156 ops/s  p50    4033µs  p99    50271µs  wrong 0 errors 0
+   pgperm-cedar   rls    c=1       705.1 req/s  p50    1335µs  p99     2347µs  wrong 0 errors 0
+   pgperm-cedar   rls    c=16     1918.2 req/s  p50    6379µs  p99    35551µs  wrong 0 errors 0
+   pgperm-cedar   mutation.grant         p50    1914µs  p99     5387µs  errors 0
+   pgperm-cedar   mutation.revoke        p50    1588µs  p99     4631µs  errors 0
+   pgperm-cedar   mutation.reparent      p50    6747µs  p99     9143µs  errors 0
+   pgho           loaded in 0.2s, database 10.4 MB
+   pgho           checks c=1        1474 ops/s  p50     633µs  p99     1140µs  wrong 0 errors 0
+   pgho           checks c=4        3193 ops/s  p50     918µs  p99    14407µs  wrong 0 errors 0
+   pgho           checks c=16       3371 ops/s  p50    2689µs  p99    43743µs  wrong 0 errors 0
+   pgho           rls    c=1        26.9 req/s  p50   35327µs  p99    51775µs  wrong 0 errors 0
+   pgho           rls    c=16       50.9 req/s  p50  300287µs  p99   573951µs  wrong 0 errors 0
+   pgho           mutation.grant         p50    1597µs  p99     4487µs  errors 0
+   pgho           mutation.revoke        p50    6579µs  p99    11327µs  errors 0
+   pgho           mutation.reparent      p50    2385µs  p99     4343µs  errors 0
+   basejump       skipped (dataset needs capabilities it lacks)
+   native         depth 1   p50    1126µs  p99     1764µs  wrong 0 errors 0
+   native         depth 2   p50     978µs  p99     1799µs  wrong 0 errors 0
+   native         depth 5   p50     930µs  p99     1494µs  wrong 0 errors 0
+   native         depth 10  p50     952µs  p99     1695µs  wrong 0 errors 0
+   native         depth 25  p50    1112µs  p99     1825µs  wrong 0 errors 0
+   native         depth 50  p50    1279µs  p99     2103µs  wrong 0 errors 0
+   pgperm-fga     depth 1   p50     915µs  p99     1380µs  wrong 0 errors 0
+   pgperm-fga     depth 2   p50    1252µs  p99     1930µs  wrong 0 errors 0
+   pgperm-fga     depth 5   p50    2311µs  p99     3679µs  wrong 0 errors 0
+   pgperm-fga     depth 10  p50    3715µs  p99     5771µs  wrong 0 errors 0
+   pgperm-fga     depth 25  p50    8623µs  p99    15327µs  wrong 0 errors 0
+   pgperm-fga     depth 50  p50       0µs  p99        0µs  wrong 0 errors 21
+   pgperm-cedar   depth 1   p50    1008µs  p99     1601µs  wrong 0 errors 0
+   pgperm-cedar   depth 2   p50     981µs  p99     1659µs  wrong 0 errors 0
+   pgperm-cedar   depth 5   p50     984µs  p99     1782µs  wrong 0 errors 0
+   pgperm-cedar   depth 10  p50    1002µs  p99     2215µs  wrong 0 errors 0
+   pgperm-cedar   depth 25  p50    1257µs  p99     2731µs  wrong 0 errors 0
+   pgperm-cedar   depth 50  p50    1390µs  p99     2821µs  wrong 0 errors 0
+   pgho           depth 1   p50     364µs  p99      728µs  wrong 0 errors 0
+   pgho           depth 2   p50     372µs  p99      734µs  wrong 0 errors 0
+   pgho           depth 5   p50     377µs  p99      723µs  wrong 0 errors 0
+   pgho           depth 10  p50     398µs  p99      752µs  wrong 0 errors 0
+   pgho           depth 25  p50     439µs  p99      845µs  wrong 0 errors 0
+   pgho           depth 50  p50     453µs  p99      864µs  wrong 0 errors 0
+wrote ./results/raw/bench-small.json
