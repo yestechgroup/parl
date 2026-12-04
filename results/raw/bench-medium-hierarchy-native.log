@@ -5,3 +5,7 @@
    native         checks c=16       2135 ops/s  p50    4099µs  p99    50303µs  wrong 0 errors 0
    native         rls    c=1        76.8 req/s  p50   12791µs  p99    19279µs  wrong 0 errors 0
    native         rls    c=16      159.4 req/s  p50  100031µs  p99   191871µs  wrong 0 errors 0
+   native         mutation.grant         p50     465µs  p99     1152µs  errors 0
+   native         mutation.revoke        p50     443µs  p99      781µs  errors 0
+   native         mutation.reparent      p50    1053µs  p99     2251µs  errors 0
+wrote ./results/raw/bench-medium-hierarchy-native.json
