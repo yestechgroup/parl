@@ -16,11 +16,11 @@ use std::fmt::Write as _;
 
 use lab_core::capability::{Capability, Support, support_of};
 use lab_core::result::*;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::adapter_rank;
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Judged {
     pub developer_experience: f64,
     pub maintainability: f64,
@@ -28,7 +28,7 @@ pub struct Judged {
     pub rationale: String,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Judgement {
     pub assessed_by: String,
     pub adapters: BTreeMap<String, Judged>,
@@ -113,9 +113,60 @@ fn performance(rows: &[&BenchResult]) -> (BTreeMap<String, f64>, String) {
     (out, format!("{dataset}: checks at {max_c} connections and RLS reads at 1 connection"))
 }
 
+/// One adapter's row of the weighted assessment.
+#[derive(Debug, Clone, Serialize)]
+pub struct AdapterScore {
+    pub adapter: String,
+    /// In the order of `WEIGHTS`; `None` where the input is missing.
+    pub scores: Vec<Option<f64>>,
+    pub total: f64,
+    pub complete: bool,
+    pub gate_ok: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct Assessment {
+    /// (category, weight), in the order of `AdapterScore::scores`.
+    pub categories: Vec<(String, f64)>,
+    pub performance_basis: String,
+    pub assessed_by: Option<String>,
+    pub adapters: Vec<AdapterScore>,
+    /// Ranked adapters (gate passed and every score present), best first.
+    pub order: Vec<(String, f64)>,
+}
+
+pub fn assess(lab: &LabReport, rows: &[&BenchResult], judgement: Option<&Judgement>) -> Assessment {
+    let (perf, performance_basis) = performance(rows);
+    let mut convs: Vec<&ConformanceReport> = lab.conformance.iter().collect();
+    convs.sort_by_key(|c| adapter_rank(&c.adapter.id));
+    let mut adapters = Vec::new();
+    for c in convs {
+        let id = &c.adapter.id;
+        let sec = lab.security.iter().find(|r| &r.adapter == id);
+        let f = functional(&c.adapter.capabilities);
+        let (sc, gate_ok) = security(c, sec);
+        let p = perf.get(id).copied();
+        let j = judgement.and_then(|j| j.adapters.get(id));
+        let scores = vec![Some(f), Some(sc), p, j.map(|j| j.developer_experience), j.map(|j| j.maintainability), j.map(|j| j.operations)];
+        let total = scores.iter().zip(WEIGHTS).filter_map(|(v, (_, w))| v.map(|v| v * w)).sum();
+        let complete = scores.iter().all(Option::is_some);
+        adapters.push(AdapterScore { adapter: id.clone(), scores, total, complete, gate_ok });
+    }
+    let mut order: Vec<(String, f64)> = adapters.iter().filter(|a| a.gate_ok && a.complete).map(|a| (a.adapter.clone(), a.total)).collect();
+    order.sort_by(|a, b| b.1.total_cmp(&a.1));
+    Assessment {
+        categories: WEIGHTS.iter().map(|(k, w)| (k.to_string(), *w)).collect(),
+        performance_basis,
+        assessed_by: judgement.map(|j| j.assessed_by.clone()),
+        adapters,
+        order,
+    }
+}
+
 pub fn section(s: &mut String, lab: &LabReport, rows: &[&BenchResult], judgement: Option<&Judgement>) {
     s.push_str("## Assessment\n\n");
-    let (perf, perf_basis) = performance(rows);
+    let a = assess(lab, rows, judgement);
+    let perf_basis = &a.performance_basis;
     let _ = writeln!(
         s,
         "Weighted model from the project plan. Functional, security/correctness and performance scores are computed from the results above; \
@@ -123,8 +174,6 @@ pub fn section(s: &mut String, lab: &LabReport, rows: &[&BenchResult], judgement
          An adapter that fails any security gate check is not ranked.\n",
         judgement.map(|j| format!(" (assessed by {})", j.assessed_by)).unwrap_or_default()
     );
-    let mut convs: Vec<&ConformanceReport> = lab.conformance.iter().collect();
-    convs.sort_by_key(|c| adapter_rank(&c.adapter.id));
     s.push_str("| Adapter |");
     for (k, w) in WEIGHTS {
         let _ = write!(s, " {k} ({:.0}%) |", w * 100.0);
@@ -134,40 +183,26 @@ pub fn section(s: &mut String, lab: &LabReport, rows: &[&BenchResult], judgement
         s.push_str("---:|");
     }
     s.push_str("---:|\n");
-    let mut totals: Vec<(String, f64)> = Vec::new();
-    for c in convs {
-        let id = &c.adapter.id;
-        let sec = lab.security.iter().find(|r| &r.adapter == id);
-        let f = functional(&c.adapter.capabilities);
-        let (sc, gate_ok) = security(c, sec);
-        let p = perf.get(id).copied();
-        let j = judgement.and_then(|j| j.adapters.get(id));
-        let vals = [Some(f), Some(sc), p, j.map(|j| j.developer_experience), j.map(|j| j.maintainability), j.map(|j| j.operations)];
-        let _ = write!(s, "| `{id}` |");
-        let mut total = 0.0;
-        let mut complete = true;
-        for (v, (_, w)) in vals.iter().zip(WEIGHTS) {
+    for row in &a.adapters {
+        let _ = write!(s, "| `{}` |", row.adapter);
+        for v in &row.scores {
             match v {
                 Some(v) => {
-                    total += v * w;
                     let _ = write!(s, " {v:.1} |");
                 }
-                None => {
-                    complete = false;
-                    s.push_str(" – |");
-                }
+                None => s.push_str(" – |"),
             }
         }
-        if !gate_ok {
+        let total = row.total;
+        if !row.gate_ok {
             s.push_str(" not ranked (security gate) |\n");
-        } else if complete {
+        } else if row.complete {
             let _ = writeln!(s, " **{total:.1}** |");
-            totals.push((id.clone(), total));
         } else {
             let _ = writeln!(s, " {total:.1} (partial) |");
         }
     }
-    totals.sort_by(|a, b| b.1.total_cmp(&a.1));
+    let totals = &a.order;
     if !totals.is_empty() {
         let _ = writeln!(s, "\nOverall order: {}.\n", totals.iter().map(|(a, t)| format!("`{a}` {t:.1}")).collect::<Vec<_>>().join(" › "));
     }
@@ -183,47 +218,99 @@ pub fn section(s: &mut String, lab: &LabReport, rows: &[&BenchResult], judgement
 
     // Use-case leaders, derived from data only.
     s.push_str("### Leaders by question (measured)\n\n");
-    let best = |exp: &str, prefix: &str, c: Option<i64>| -> Option<(String, f64)> {
+    for l in leaders(lab, rows) {
+        let _ = writeln!(s, "- {}", l.markdown);
+    }
+    s.push('\n');
+}
+
+/// One "leader by question" line, derived from measurements only.
+#[derive(Debug, Clone, Serialize)]
+pub struct Leader {
+    pub question: String,
+    /// Winning adapters, best first (several for the depth question).
+    pub adapters: Vec<String>,
+    /// Plain-text answer, e.g. "5,877 checks/s (tenant-rbac-100t-10000u-100000r)".
+    pub detail: String,
+    #[serde(skip)]
+    pub markdown: String,
+}
+
+pub fn leaders(lab: &LabReport, rows: &[&BenchResult]) -> Vec<Leader> {
+    let mut out = Vec::new();
+    let best = |exp: &str, prefix: &str, c: Option<i64>| -> Option<&BenchResult> {
         rows.iter()
             .filter(|r| r.experiment == exp && r.dataset.starts_with(prefix) && r.wrong == 0 && r.errors == 0 && c.is_none_or(|c| r.param as i64 == c))
             .max_by(|a, b| a.throughput.total_cmp(&b.throughput))
-            .map(|r| (format!("`{}` ({})", r.adapter, r.dataset), r.throughput))
+            .copied()
     };
     let maxc = rows.iter().filter(|r| r.experiment == "checks").map(|r| r.param as i64).max();
-    if let Some((a, t)) = best("checks", "tenant-rbac", maxc) {
-        let _ = writeln!(s, "- Highest tenant-RBAC check throughput: {a}, {t:.0} checks/s");
+    let throughput = [
+        ("checks", "tenant-rbac", maxc, "Highest tenant-RBAC check throughput", "checks/s", ""),
+        ("checks", "hierarchy", maxc, "Highest hierarchy check throughput", "checks/s", ""),
+        ("rls", "tenant-rbac", Some(1), "Fastest RLS-protected reads, tenant RBAC", "requests/s", " on one connection"),
+        ("rls", "hierarchy", Some(1), "Fastest RLS-protected reads, hierarchy", "requests/s", " on one connection"),
+    ];
+    for (exp, prefix, c, question, unit, suffix) in throughput {
+        if let Some(r) = best(exp, prefix, c) {
+            let t = r.throughput;
+            out.push(Leader {
+                question: question.into(),
+                adapters: vec![r.adapter.clone()],
+                detail: format!("{} {unit}{suffix} ({})", thousands(t), r.dataset),
+                markdown: format!("{question}: `{}` ({}), {t:.0} {unit}{suffix}", r.adapter, r.dataset),
+            });
+        }
     }
-    if let Some((a, t)) = best("checks", "hierarchy", maxc) {
-        let _ = writeln!(s, "- Highest hierarchy check throughput: {a}, {t:.0} checks/s");
-    }
-    if let Some((a, t)) = best("rls", "tenant-rbac", Some(1)) {
-        let _ = writeln!(s, "- Fastest RLS-protected reads, tenant RBAC: {a}, {t:.0} requests/s on one connection");
-    }
-    if let Some((a, t)) = best("rls", "hierarchy", Some(1)) {
-        let _ = writeln!(s, "- Fastest RLS-protected reads, hierarchy: {a}, {t:.0} requests/s on one connection");
-    }
-    let deep_ok: Vec<String> = {
-        let maxd = rows.iter().filter(|r| r.experiment == "depth").map(|r| r.param as i64).max().unwrap_or(0);
-        let mut v: Vec<&BenchResult> = rows.iter().filter(|r| r.experiment == "depth" && r.param as i64 == maxd && r.errors == 0 && r.wrong == 0).copied().collect();
-        v.sort_by(|a, b| a.latency.p50_us.total_cmp(&b.latency.p50_us));
-        v.iter().map(|r| format!("`{}` {:.0} µs", r.adapter, r.latency.p50_us)).collect()
-    };
-    if !deep_ok.is_empty() {
-        let _ = writeln!(s, "- Deepest chain answered without error, fastest first: {}", deep_ok.join(", "));
+    let maxd = rows.iter().filter(|r| r.experiment == "depth").map(|r| r.param as i64).max().unwrap_or(0);
+    let mut deep: Vec<&BenchResult> = rows.iter().filter(|r| r.experiment == "depth" && r.param as i64 == maxd && r.errors == 0 && r.wrong == 0).copied().collect();
+    deep.sort_by(|a, b| a.latency.p50_us.total_cmp(&b.latency.p50_us));
+    if !deep.is_empty() {
+        let list = |tick: &str| deep.iter().map(|r| format!("{tick}{}{tick} {:.0} µs", r.adapter, r.latency.p50_us)).collect::<Vec<_>>().join(", ");
+        out.push(Leader {
+            question: "Deepest chain answered without error, fastest first".into(),
+            adapters: deep.iter().map(|r| r.adapter.clone()).collect(),
+            detail: list(""),
+            markdown: format!("Deepest chain answered without error, fastest first: {}", list("`")),
+        });
     }
     let mut widest: Vec<(&ConformanceReport, f64)> = lab.conformance.iter().map(|c| (c, functional(&c.adapter.capabilities))).collect();
     widest.sort_by(|a, b| b.1.total_cmp(&a.1));
     if let Some((c, f)) = widest.first() {
-        let _ = writeln!(s, "- Widest authorization model: `{}` (functional score {f:.1})", c.adapter.id);
+        out.push(Leader {
+            question: "Widest authorization model".into(),
+            adapters: vec![c.adapter.id.clone()],
+            detail: format!("functional score {f:.1}"),
+            markdown: format!("Widest authorization model: `{}` (functional score {f:.1})", c.adapter.id),
+        });
     }
     let accounts: Vec<String> = lab
         .conformance
         .iter()
         .filter(|c| support_of(&c.adapter.capabilities, Capability::AccountManagement) == Support::Native)
-        .map(|c| format!("`{}`", c.adapter.id))
+        .map(|c| c.adapter.id.clone())
         .collect();
     if !accounts.is_empty() {
-        let _ = writeln!(s, "- Only implementation with SaaS account, membership and invitation management: {}", accounts.join(", "));
+        let question = "Only implementation with SaaS account, membership and invitation management";
+        out.push(Leader {
+            question: question.into(),
+            detail: accounts.join(", "),
+            markdown: format!("{question}: {}", accounts.iter().map(|a| format!("`{a}`")).collect::<Vec<_>>().join(", ")),
+            adapters: accounts,
+        });
     }
-    s.push('\n');
+    out
+}
+
+/// 27146.3 -> "27,146".
+fn thousands(v: f64) -> String {
+    let digits = v.round().abs().to_string();
+    let mut out = String::new();
+    for (i, ch) in digits.chars().enumerate() {
+        if i > 0 && (digits.len() - i).is_multiple_of(3) {
+            out.push(',');
+        }
+        out.push(ch);
+    }
+    if v < 0.0 { format!("-{out}") } else { out }
 }

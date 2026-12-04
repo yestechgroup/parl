@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PostgreSQL Authorization Lab — results</title>
+<meta name="description" content="Seven ways to do authorization inside PostgreSQL, checked against one oracle and measured with one benchmark suite.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='3' y='3' width='10' height='10' fill='%23b5202b'/%3E%3C/svg%3E">
+<link rel="preload" href="assets/fonts/inter-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/style.css">
+<script>try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#"><span class="mark" aria-hidden="true"></span>PostgreSQL Authorization Lab</a>
+    <nav class="nav" aria-label="Sections">
+      <a href="#adapters">Adapters</a>
+      <a href="#capabilities">Capabilities</a>
+      <a href="#correctness">Correctness</a>
+      <a href="#security">Security</a>
+      <a href="#performance">Performance</a>
+      <a href="#assessment">Assessment</a>
+      <a href="#cedar-pg">cedar-pg</a>
+      <a href="#reading">Reading</a>
+    </nav>
+    <button class="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">
+      <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg>
+    </button>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <section class="hero" id="top">
+      <div class="eyebrow">Research results</div>
+      <h1>Authorization, <em>inside</em> PostgreSQL.</h1>
+      <p class="lede" id="lede">Several in-database authorization approaches, run against the same scenarios, the same randomized worlds, the same security probes and the same benchmarks. Every answer is checked against a reference oracle.</p>
+      <div class="figures" id="figures"></div>
+    </section>
+  </div>
+
+  <section class="block" id="adapters"><div class="wrap">
+    <div class="section-head"><div class="num">01</div><div>
+      <h2>The contenders</h2>
+      <p>The projects solve different problems: a SaaS account system, a hierarchical permission store, a policy engine with three models, a hand-written control group, and this lab's own native Cedar extension. Each is measured on its own terms.</p>
+    </div></div>
+    <div class="cards" id="adapter-cards"></div>
+  </div></section>
+
+  <section class="block" id="capabilities"><div class="wrap">
+    <div class="section-head"><div class="num">02</div><div>
+      <h2>What each can express</h2>
+      <p>Declared by each adapter and exercised by the scenarios. A scenario runs only on adapters that declare what it needs, so results are reported per capability, not only as one rank. Hover a mark for the adapter's note.</p>
+    </div></div>
+    <div class="table-scroll"><table class="data matrix" id="cap-matrix"></table></div>
+    <div class="legend-inline">
+      <span><i class="dot native"></i>Native</span>
+      <span><i class="dot emulated"></i>Only with application-supplied semantics</span>
+      <span><i class="dot unsupported"></i>Not expressible</span>
+    </div>
+  </div></section>
+
+  <section class="block" id="correctness"><div class="wrap">
+    <div class="section-head"><div class="num">03</div><div>
+      <h2>Correctness</h2>
+      <p>Named scenarios, random worlds before and after random mutations, and random worlds read through row level security. Every decision is compared with the oracle.</p>
+    </div></div>
+    <div class="table-scroll"><table class="data" id="conf-table"></table></div>
+    <details class="more" id="scen-details">
+      <summary><span>Scenario by scenario</span></summary>
+      <div class="table-scroll"><table class="data scen-grid" id="scen-grid"></table></div>
+      <div class="legend-inline">
+        <span><i class="sq passed"></i>Passed</span>
+        <span><i class="sq skipped"></i>Skipped: capability not declared</span>
+        <span><i class="sq error"></i>Failed or error</span>
+      </div>
+    </details>
+  </div></section>
+
+  <section class="block" id="security"><div class="wrap">
+    <div class="section-head"><div class="num">04</div><div>
+      <h2>Security</h2>
+      <p>Gate checks must all pass for an adapter to be ranked: privilege-escalation probes, default deny, and writes through the RLS harness. Observations are not failures, but a deployment must know about them.</p>
+    </div></div>
+    <div class="sec-grid" id="sec-grid"></div>
+  </div></section>
+
+  <section class="block" id="performance"><div class="wrap">
+    <div class="section-head"><div class="num">05</div><div>
+      <h2>Performance</h2>
+      <p id="perf-setup">Server and client share one host; durability is off. Read throughput at 16 connections as saturation, not capacity.</p>
+    </div></div>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="Dataset size" id="size-seg">
+        <button type="button" data-size="medium" aria-pressed="true">Medium</button>
+        <button type="button" data-size="small" aria-pressed="false">Small</button>
+      </div>
+      <span class="hint" id="size-hint"></span>
+    </div>
+    <div class="charts" id="perf-charts"></div>
+  </div></section>
+
+  <section class="block" id="assessment"><div class="wrap">
+    <div class="section-head"><div class="num">06</div><div>
+      <h2>Assessment</h2>
+      <p id="assess-intro">A weighted model. Functional, security and performance scores are computed from the results; the three judged scores are recorded opinions, labelled as such. An adapter that fails any security gate check is not ranked.</p>
+    </div></div>
+    <div class="table-scroll"><table class="data assess" id="assess-table"></table></div>
+    <h3 class="sub">Leaders by question · measured</h3>
+    <div class="leaders" id="leaders"></div>
+    <h3 class="sub">Why the judged scores</h3>
+    <ul class="rationale" id="rationale"></ul>
+  </div></section>
+
+  <section class="block" id="cedar-pg"><div class="wrap">
+    <div class="section-head"><div class="num">07</div><div>
+      <h2>cedar-pg: Cedar as a native type</h2>
+      <p>This lab's own extension, written in Rust with pgrx on the official <code>cedar-policy</code> crate. Policies and schemas are PostgreSQL types, parsed on input and evaluated inside the backend. It uses the same mapping as <code>pgperm-cedar</code>, with only the engine swapped.</p>
+    </div></div>
+    <p class="callout" id="cedar-note">Measured on a different PostgreSQL build, so these numbers are compared only with each other, not with the sections above.</p>
+    <div class="figures" id="cedar-figures" style="margin-top:0"></div>
+    <h3 class="sub" style="margin-top:72px">Head to head</h3>
+    <div class="charts" id="cedar-charts"></div>
+  </div></section>
+
+  <section class="block" id="reading"><div class="wrap">
+    <div class="section-head"><div class="num">08</div><div>
+      <h2>Further reading</h2>
+      <p>The interpretation, the method behind every number, and the raw data.</p>
+    </div></div>
+    <div class="doclist">
+      <a href="docs.html?d=findings"><h4>Findings</h4><p>What the numbers say, recommendations and next steps.</p></a>
+      <a href="docs.html?d=methodology"><h4>Methodology</h4><p>Environment, correctness, performance, scoring, threats to validity.</p></a>
+      <a href="docs.html?d=cedar-pg"><h4>cedar-pg</h4><p>Design, conformance and the head-to-head with pgperm-cedar.</p></a>
+      <a href="docs.html?d=capability-matrix"><h4>Capability matrix</h4><p>What each project supports and how the lab maps it.</p></a>
+      <a href="docs.html?d=security-model"><h4>Security model</h4><p>The gate, the probes and the observations.</p></a>
+      <a href="docs.html?d=architecture"><h4>Architecture</h4><p>Components, the adapter contract, data flow.</p></a>
+    </div>
+    <p class="muted" style="font-size:13.5px;margin-top:28px">Raw data: <a href="data/site.json">site.json</a> · <a href="data/cedar-pg.json">cedar-pg.json</a> · <span id="csv-links"></span> · generated <a href="reports/summary.md">summary.md</a></p>
+  </div></section>
+</main>
+
+<footer><div class="wrap cols">
+  <div>Generated by <code>lab report</code> from <code>results/raw/</code>.</div>
+  <dl id="meta"></dl>
+</div></footer>
+
+<div class="tip" id="tip" role="tooltip"></div>
+<script type="module" src="assets/app.js"></script>
+</body>
+</html>

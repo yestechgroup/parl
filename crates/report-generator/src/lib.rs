@@ -3,6 +3,7 @@
 //! * `results/reports/summary.md`   — capability matrix, conformance, security gate, benchmarks,
 //!   and the weighted assessment;
 //! * `results/reports/charts.html`  — interactive charts (Plotly, loaded from a CDN);
+//! * `results/reports/site.json`    — the same data in one file for the results website (`site/`);
 //! * `results/processed/*.csv`      — every benchmark row, one file per experiment.
 //!
 //! Files ending in `.scratch.json` are ignored.
@@ -18,6 +19,7 @@ use serde::Deserialize;
 
 mod charts;
 mod scoring;
+mod site;
 
 /// Fixed adapter order: also the categorical colour order in charts.
 pub const ADAPTER_ORDER: &[&str] = &["native", "pgperm-rbac", "pgperm-fga", "pgperm-cedar", "pgho", "basejump", "cedar-pg"];
@@ -81,6 +83,10 @@ pub fn generate(root: &Path) -> Result<Vec<PathBuf>> {
     let html = charts::html(&rows);
     let path = reports.join("charts.html");
     std::fs::write(&path, html)?;
+    written.push(path);
+
+    let path = reports.join("site.json");
+    std::fs::write(&path, serde_json::to_string_pretty(&site::data(&inputs, &rows))?)?;
     written.push(path);
     Ok(written)
 }
