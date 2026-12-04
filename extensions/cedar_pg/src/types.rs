@@ -385,6 +385,31 @@ fn policy_equivalent(a: cedar_policy, b: cedar_policy) -> bool {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Storage format migration
+// ---------------------------------------------------------------------------------------------
+
+/// The storage format version of a stored policy value (`v`). Does not reject unknown versions,
+/// so it can be used to find values that need `policy_reencode`.
+#[pg_extern(immutable, parallel_safe)]
+fn policy_format_version(policy: cedar_policy) -> i32 {
+    i32::from(policy.v)
+}
+
+/// The policy in the current storage format: the AST is rebuilt from the stored EST by the
+/// Cedar crate this library was built with (so an unreadable policy raises an error) and the EST
+/// is re-emitted from it. The source text is kept. A new storage format version converts older
+/// values here. `cedar.reencode_policies()` applies it to the policy store.
+#[pg_extern(immutable, parallel_safe)]
+fn policy_reencode(policy: cedar_policy) -> cedar_policy {
+    let est = match policy.parsed() {
+        Parsed::Static(p) => p.to_json(),
+        Parsed::Template(t) => t.to_json(),
+    }
+    .unwrap_or_else(|e| error!("cannot re-emit the policy as JSON: {e}"));
+    cedar_policy { v: POLICY_FORMAT, template: est_has_slots(&est), est, src: policy.src }
+}
+
+// ---------------------------------------------------------------------------------------------
 // Schemas and validation
 // ---------------------------------------------------------------------------------------------
 

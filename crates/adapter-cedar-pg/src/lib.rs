@@ -211,7 +211,7 @@ impl Adapter for CedarPg {
             id: self.id().into(),
             implementation: "cedar_pg (this repository, Rust/pgrx)".into(),
             model: "Cedar policies evaluated by the cedar-policy crate in-process".into(),
-            upstream: "extensions/cedar_pg 0.1.0, cedar-policy 4.15.0, pgrx 0.19.5".into(),
+            upstream: "extensions/cedar_pg 0.2.0, cedar-policy 4.15.0, pgrx 0.19.5".into(),
             capabilities: vec![
                 entry(C::Rbac, S::Native, ""),
                 entry(C::MultipleRolesPerScope, S::Native, ""),
