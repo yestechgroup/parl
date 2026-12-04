@@ -7,6 +7,11 @@
 //!                 `select count(*)` from the RLS-protected table), counts checked against the oracle.
 //! * `depth`     — check latency against a single chain of increasing depth.
 //! * `mutations` — grant/revoke latency, and reparenting a subtree (hierarchy datasets).
+//! * `after_write` — decision latency on an already-warm connection right after another
+//!                 connection committed a grant or a revoke (`after_write.grant`,
+//!                 `after_write.revoke`), against the same check repeated once more
+//!                 (`after_write.steady`). Shows what a policy write costs the next reader, such
+//!                 as a policy cache rebuilt on the first read after a change.
 
 use std::path::Path;
 use std::sync::Arc;
@@ -43,7 +48,7 @@ pub struct BenchArgs {
     #[arg(long, default_value_t = 2.0)]
     pub warmup: f64,
     /// Experiments to run.
-    #[arg(long, value_delimiter = ',', default_value = "load,checks,rls,depth,mutations")]
+    #[arg(long, value_delimiter = ',', default_value = "load,checks,rls,depth,mutations,after_write")]
     pub experiments: Vec<String>,
     /// Check requests in the sample replayed by the checks experiment.
     #[arg(long, default_value_t = 20_000)]
@@ -251,6 +256,19 @@ async fn bench_adapter_dataset(
                 r.experiment,
                 r.latency.p50_us,
                 r.latency.p99_us,
+                r.errors
+            );
+            ctx.results.push(r);
+        }
+    }
+    if wants("after_write") {
+        for r in measure_after_write(adapter, &pool, world, label).await? {
+            eprintln!(
+                "   {:<14} {:<22} p50 {:>7.0}µs  p95 {:>8.0}µs  errors {}",
+                adapter.id(),
+                r.experiment,
+                r.latency.p50_us,
+                r.latency.p95_us,
                 r.errors
             );
             ctx.results.push(r);
@@ -596,6 +614,84 @@ async fn measure_mutations(adapter: &dyn Adapter, pool: &PgPool, world: &World, 
         });
     }
     Ok(out)
+}
+
+/// First decision after a write: one connection commits a grant (then a revoke), and another,
+/// already-warm connection immediately checks the granted user on the target. The same check is
+/// then repeated on the reader for the steady-state latency.
+async fn measure_after_write(adapter: &dyn Adapter, pool: &PgPool, world: &World, label: &str) -> Result<Vec<BenchResult>> {
+    let caps = adapter.info().capabilities;
+    let resource_grants = support_of(&caps, Capability::ResourceGrants).runs();
+    let mut w = world.clone();
+    let mut rng = rand_chacha::ChaCha8Rng::seed_from_u64(13);
+    let iterations = 200;
+    let mut reader = pool.acquire().await?;
+    let (mut h_grant, mut h_revoke, mut h_steady) = (hist(), hist(), hist());
+    let mut errors = 0u64;
+
+    // Warm the reader (caches, prepared statements) before the first write.
+    let precedence = Shape::precedence(&caps);
+    for (req, _) in check_sample(&w, 50, 17, precedence) {
+        if adapter.check(&mut reader, &req).await.is_err() {
+            errors += 1;
+        }
+    }
+
+    let timed = |h: &mut Histogram<u64>, res: Result<bool>, t: Instant, errors: &mut u64| match res {
+        Ok(_) => {
+            h.record(t.elapsed().as_micros().max(1) as u64).ok();
+        }
+        Err(_) => *errors += 1,
+    };
+    for _ in 0..iterations {
+        let user = w.users.choose(&mut rng).unwrap().id.clone();
+        let (target, resource) = if resource_grants {
+            let r = w.resources.choose(&mut rng).unwrap();
+            (Target::Resource(r.id.clone()), r.id.clone())
+        } else {
+            let tenant = w.tenants.choose(&mut rng).unwrap().clone();
+            let Some(r) = w.resources.iter().find(|r| r.tenant == tenant) else { continue };
+            (Target::Tenant(tenant), r.id.clone())
+        };
+        let g = Grant { subject: Subject::User(user.clone()), role: "editor".into(), target };
+        if w.grants.iter().any(|x| x.subject == g.subject && x.target == g.target) {
+            continue;
+        }
+        let req = CheckRequest::new(user.as_str(), "read", resource.as_str());
+        for (m, h) in [(Mutation::Grant(g.clone()), &mut h_grant), (Mutation::Revoke(g.clone()), &mut h_revoke)] {
+            w.apply(&m);
+            if adapter.apply(pool, &w, &m).await.is_err() {
+                errors += 1;
+                continue;
+            }
+            let t = Instant::now();
+            let res = adapter.check(&mut reader, &req).await;
+            timed(h, res, t, &mut errors);
+            let t = Instant::now();
+            let res = adapter.check(&mut reader, &req).await;
+            timed(&mut h_steady, res, t, &mut errors);
+        }
+    }
+    drop(reader);
+    let row = |name: &str, h: &Histogram<u64>| BenchResult {
+        experiment: name.into(),
+        adapter: adapter.id().into(),
+        dataset: label.into(),
+        param_name: "ops".into(),
+        param: h.len() as f64,
+        duration_s: 0.0,
+        ops: h.len(),
+        errors,
+        wrong: 0,
+        throughput: 0.0,
+        latency: latency(h),
+        extra: Default::default(),
+    };
+    Ok(vec![
+        row("after_write.grant", &h_grant),
+        row("after_write.revoke", &h_revoke),
+        row("after_write.steady", &h_steady),
+    ])
 }
 
 async fn bench_depth(ctx: &mut Ctx<'_>, adapter: &dyn Adapter) -> Result<()> {

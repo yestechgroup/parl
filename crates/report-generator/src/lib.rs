@@ -417,6 +417,27 @@ fn benchmarks(s: &mut String, rows: &[&BenchResult]) {
         }
         s.push('\n');
     }
+    let after: Vec<&BenchResult> = rows.iter().filter(|r| r.experiment.starts_with("after_write.")).copied().collect();
+    if !after.is_empty() {
+        s.push_str("### First decision after a write\n\nOne connection commits a grant or a revoke; another, already-warm connection then runs one check (`grant`, `revoke`). `steady` is the same check repeated right after.\n\n| Dataset | Adapter | After | Ops | p50 | p95 | p99 | Errors |\n|---|---|---|---:|---:|---:|---:|---:|\n");
+        let mut after = after;
+        after.sort_by_key(|r| (r.dataset.clone(), adapter_rank(&r.adapter), r.experiment.clone()));
+        for r in after {
+            let _ = writeln!(
+                s,
+                "| {} | `{}` | {} | {} | {} | {} | {} | {} |",
+                r.dataset,
+                r.adapter,
+                r.experiment.trim_start_matches("after_write."),
+                r.ops,
+                us(r.latency.p50_us),
+                us(r.latency.p95_us),
+                us(r.latency.p99_us),
+                r.errors
+            );
+        }
+        s.push('\n');
+    }
     let errs: Vec<&BenchResult> = rows.iter().filter(|r| r.experiment == "error").copied().collect();
     if !errs.is_empty() {
         s.push_str("### Benchmark runs that failed\n\n");

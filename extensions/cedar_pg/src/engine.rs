@@ -122,7 +122,15 @@ struct Cache {
     entries: Vec<Entry>,
     by_principal: HashMap<EntityUid, Vec<usize>>,
     unindexed: Vec<usize>,
+    /// Templates by id with whether they are unconditional, for linking.
+    template_meta: HashMap<PolicyId, bool>,
+    /// Position in `entries` of each static policy (false) and link (true) by id.
+    positions: HashMap<(bool, String), usize>,
+    /// The snapshot the cache was loaded under, for incremental maintenance (see `delta`).
+    sync: delta::Sync,
 }
+
+mod delta;
 
 thread_local! {
     static CACHE: RefCell<Option<Rc<Cache>>> = const { RefCell::new(None) };
@@ -147,6 +155,9 @@ fn current_generation() -> i64 {
     crate::graph::generation()
 }
 
+/// The policy cache for the caller's snapshot. Unchanged generation: the cached copy. Otherwise
+/// the cached copy brought up to date from `cedar.policy_changes` when that is known to be safe,
+/// else a full rebuild.
 fn cache() -> Rc<Cache> {
     let generation = current_generation();
     if let Some(c) = CACHE.with(|c| c.borrow().clone()) {
@@ -154,7 +165,15 @@ fn cache() -> Rc<Cache> {
             return c;
         }
     }
-    let built = Rc::new(build_cache(generation).unwrap_or_else(|e| error!("cedar_pg: cannot load policies: {e}")));
+    // Take the cache out first: if anything below raises, the backend is left with no cache
+    // (rebuilt on next use), never with a half-updated one.
+    let old = CACHE.with(|c| c.borrow_mut().take()).and_then(|c| Rc::try_unwrap(c).ok());
+    let updated = old.and_then(|mut c| delta::refresh(&mut c, generation).then_some(c));
+    delta::count(updated.is_some());
+    let built = Rc::new(match updated {
+        Some(c) => c,
+        None => build_cache(generation).unwrap_or_else(|e| error!("cedar_pg: cannot load policies: {e}")),
+    });
     CACHE.with(|c| *c.borrow_mut() = Some(built.clone()));
     built
 }
@@ -165,17 +184,14 @@ fn reset_cache() {
     CACHE.with(|c| *c.borrow_mut() = None);
 }
 
-fn build_cache(generation: i64) -> Result<Cache, String> {
-    let mut templates: HashMap<PolicyId, Template> = HashMap::new();
-    let mut template_meta: HashMap<PolicyId, (bool, Parsed)> = HashMap::new();
-    let mut entries: Vec<Entry> = Vec::new();
-
-    let policies: Vec<(String, cedar_policy)> = Spi::connect(|c| {
+/// Enabled policies (all, or those with the given ids) as stored.
+fn load_policies(ids: Option<&[String]>) -> Vec<(String, cedar_policy)> {
+    Spi::connect(|c| {
         let t = c.select(
             "select id, cedar.policy_json(policy), cedar.policy_is_template(policy)
-               from cedar.policies where enabled order by id",
+               from cedar.policies where enabled and ($1::text[] is null or id = any($1)) order by id",
             None,
-            &[],
+            &[ids.map(|v| v.to_vec()).into()],
         )?;
         let mut v = Vec::new();
         for row in t {
@@ -185,39 +201,20 @@ fn build_cache(generation: i64) -> Result<Cache, String> {
         }
         Ok::<_, spi::SpiError>(v)
     })
-    .unwrap_or_else(|e| spi_err(e));
+    .unwrap_or_else(|e| spi_err(e))
+}
 
-    for (id, p) in policies {
-        let unconditional = p.unconditional();
-        let parsed = p.parse_as(&id).map_err(|e| format!("policy {id}: {e}"))?;
-        match parsed {
-            Parsed::Template(t) => {
-                templates.insert(PolicyId::new(&id), t.clone());
-                template_meta.insert(PolicyId::new(&id), (unconditional, Parsed::Template(t)));
-            }
-            Parsed::Static(pol) => {
-                let principal = Scope::from_principal(Parsed::Static(pol.clone()).principal(), None)?;
-                let resource = Scope::from_resource(Parsed::Static(pol.clone()).resource(), None)?;
-                entries.push(Entry {
-                    id: PolicyId::new(&id),
-                    effect: pol.effect(),
-                    action: pol.action_constraint(),
-                    principal,
-                    resource,
-                    unconditional,
-                    source: Source::Static(pol),
-                });
-            }
-        }
-    }
+type LinkRow = (String, String, Option<String>, Option<String>);
 
-    let links: Vec<(String, String, Option<String>, Option<String>)> = Spi::connect(|c| {
+/// Links of enabled templates (all, or those with the given ids).
+fn load_links(ids: Option<&[String]>) -> Vec<LinkRow> {
+    Spi::connect(|c| {
         let t = c.select(
             "select l.id, l.template_id, l.principal, l.resource
                from cedar.links l join cedar.policies p on p.id = l.template_id
-              where p.enabled order by l.id",
+              where p.enabled and ($1::text[] is null or l.id = any($1)) order by l.id",
             None,
-            &[],
+            &[ids.map(|v| v.to_vec()).into()],
         )?;
         let mut v = Vec::new();
         for row in t {
@@ -230,12 +227,61 @@ fn build_cache(generation: i64) -> Result<Cache, String> {
         }
         Ok::<_, spi::SpiError>(v)
     })
-    .unwrap_or_else(|e| spi_err(e));
+    .unwrap_or_else(|e| spi_err(e))
+}
 
-    for (id, template_id, principal, resource) in links {
+fn build_cache(generation: i64) -> Result<Cache, String> {
+    // The snapshot is taken before anything is loaded: what is loaded can only be newer.
+    let sync = delta::Sync::capture();
+    let mut cache = Cache {
+        generation,
+        templates: HashMap::new(),
+        entries: Vec::new(),
+        by_principal: HashMap::new(),
+        unindexed: Vec::new(),
+        template_meta: HashMap::new(),
+        positions: HashMap::new(),
+        sync,
+    };
+    for (id, p) in load_policies(None) {
+        cache.add_policy(&id, &p)?;
+    }
+    for link in load_links(None) {
+        cache.add_link(link)?;
+    }
+    Ok(cache)
+}
+
+impl Cache {
+    fn add_policy(&mut self, id: &str, p: &cedar_policy) -> Result<(), String> {
+        let unconditional = p.unconditional();
+        match p.parse_as(id).map_err(|e| format!("policy {id}: {e}"))? {
+            Parsed::Template(t) => {
+                self.templates.insert(PolicyId::new(id), t);
+                self.template_meta.insert(PolicyId::new(id), unconditional);
+            }
+            Parsed::Static(pol) => {
+                let principal = Scope::from_principal(Parsed::Static(pol.clone()).principal(), None)?;
+                let resource = Scope::from_resource(Parsed::Static(pol.clone()).resource(), None)?;
+                self.push(Entry {
+                    id: PolicyId::new(id),
+                    effect: pol.effect(),
+                    action: pol.action_constraint(),
+                    principal,
+                    resource,
+                    unconditional,
+                    source: Source::Static(pol),
+                });
+            }
+        }
+        Ok(())
+    }
+
+    fn add_link(&mut self, (id, template_id, principal, resource): LinkRow) -> Result<(), String> {
         let tid = PolicyId::new(&template_id);
-        let (unconditional, parsed) =
-            template_meta.get(&tid).ok_or_else(|| format!("link {id}: {template_id} is not a template"))?;
+        let unconditional =
+            *self.template_meta.get(&tid).ok_or_else(|| format!("link {id}: {template_id} is not a template"))?;
+        let parsed = Parsed::Template(self.templates[&tid].clone());
         let p_uid = principal.as_deref().map(parse_uid);
         let r_uid = resource.as_deref().map(parse_uid);
         let pc = parsed.principal();
@@ -251,26 +297,67 @@ fn build_cache(generation: i64) -> Result<Cache, String> {
         } else if r_uid.is_some() {
             return Err(format!("link {id}: template {template_id} has no ?resource slot"));
         }
-        entries.push(Entry {
+        self.push(Entry {
             id: PolicyId::new(&id),
             effect: parsed.effect(),
             action: parsed.action(),
             principal: Scope::from_principal(pc, p_uid.as_ref())?,
             resource: Scope::from_resource(rc, r_uid.as_ref())?,
-            unconditional: *unconditional,
+            unconditional,
             source: Source::Link { template: tid, slots },
         });
+        Ok(())
     }
 
-    let mut by_principal: HashMap<EntityUid, Vec<usize>> = HashMap::new();
-    let mut unindexed = Vec::new();
-    for (i, e) in entries.iter().enumerate() {
+    fn position_key(e: &Entry) -> (bool, String) {
+        (matches!(e.source, Source::Link { .. }), AsRef::<str>::as_ref(&e.id).to_string())
+    }
+
+    fn push(&mut self, e: Entry) {
+        let i = self.entries.len();
         match e.principal.key() {
-            Some(k) => by_principal.entry(k.clone()).or_default().push(i),
-            None => unindexed.push(i),
+            Some(k) => self.by_principal.entry(k.clone()).or_default().push(i),
+            None => self.unindexed.push(i),
+        }
+        self.positions.insert(Self::position_key(&e), i);
+        self.entries.push(e);
+    }
+
+    /// Remove the static policy (`link == false`) or link with this id, if cached.
+    fn remove(&mut self, link: bool, id: &str) {
+        let Some(i) = self.positions.remove(&(link, id.to_string())) else { return };
+        // Unindex entry i, then move the last entry into its place.
+        Self::unindex(&mut self.by_principal, &mut self.unindexed, &self.entries[i], i);
+        let last = self.entries.len() - 1;
+        if i != last {
+            let moved = &self.entries[last];
+            Self::unindex(&mut self.by_principal, &mut self.unindexed, moved, last);
+            match moved.principal.key() {
+                Some(k) => self.by_principal.entry(k.clone()).or_default().push(i),
+                None => self.unindexed.push(i),
+            }
+            self.positions.insert(Self::position_key(moved), i);
+        }
+        self.entries.swap_remove(i);
+    }
+
+    fn unindex(by_principal: &mut HashMap<EntityUid, Vec<usize>>, unindexed: &mut Vec<usize>, e: &Entry, i: usize) {
+        let list = match e.principal.key() {
+            Some(k) => match by_principal.get_mut(k) {
+                Some(l) => l,
+                None => return,
+            },
+            None => unindexed,
+        };
+        if let Some(at) = list.iter().position(|&x| x == i) {
+            list.swap_remove(at);
+        }
+        if let Some(k) = e.principal.key() {
+            if by_principal.get(k).is_some_and(Vec::is_empty) {
+                by_principal.remove(k);
+            }
         }
     }
-    Ok(Cache { generation, templates, entries, by_principal, unindexed })
 }
 
 impl Cache {

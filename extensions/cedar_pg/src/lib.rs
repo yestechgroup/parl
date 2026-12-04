@@ -88,6 +88,25 @@ create trigger policies_changed after insert or update or delete or truncate on 
 create trigger links_changed after insert or update or delete or truncate on cedar.links
     for each statement execute function cedar.bump_generation();
 
+-- Change log for incremental cache maintenance (the `cache` block). Named to fire after
+-- *_changed, so every writer takes the cedar.state row lock first.
+create trigger policies_log_insert after insert on cedar.policies referencing new table as new_rows
+    for each statement execute function cedar.log_policy_changes('policy');
+create trigger policies_log_update after update on cedar.policies referencing old table as old_rows new table as new_rows
+    for each statement execute function cedar.log_policy_changes('policy');
+create trigger policies_log_delete after delete on cedar.policies referencing old table as old_rows
+    for each statement execute function cedar.log_policy_changes('policy');
+create trigger policies_log_truncate after truncate on cedar.policies
+    for each statement execute function cedar.log_policy_changes('policy');
+create trigger links_log_insert after insert on cedar.links referencing new table as new_rows
+    for each statement execute function cedar.log_policy_changes('link');
+create trigger links_log_update after update on cedar.links referencing old table as old_rows new table as new_rows
+    for each statement execute function cedar.log_policy_changes('link');
+create trigger links_log_delete after delete on cedar.links referencing old table as old_rows
+    for each statement execute function cedar.log_policy_changes('link');
+create trigger links_log_truncate after truncate on cedar.links
+    for each statement execute function cedar.log_policy_changes('link');
+
 create function cedar.touch_policy() returns trigger
 language plpgsql set search_path = pg_catalog, pg_temp as $$
 begin
@@ -216,4 +235,66 @@ to public;
 "#,
     name = "storage_and_privileges",
     finalize
+);
+
+extension_sql!(
+    r#"
+-- ------------------------------------------------------------------------------------------
+-- Policy cache change log. Backends bring their policy cache up to date from it instead of
+-- rebuilding it (see src/engine/delta.rs and README.md, "Policy cache"). The triggers that
+-- write it are created with the tables, in the storage_and_privileges block, whose blanket
+-- REVOKEs also cover these objects.
+-- ------------------------------------------------------------------------------------------
+
+create table cedar.policy_changes (
+    xid xid8 not null default pg_current_xact_id(),
+    kind text not null check (kind in ('policy', 'link')),
+    id text,
+    logged_at timestamptz not null default now()
+);
+create index policy_changes_xid on cedar.policy_changes (xid);
+create index policy_changes_logged_at on cedar.policy_changes (logged_at);
+comment on table cedar.policy_changes is 'Ids of policies and links changed by each transaction, for incremental policy cache maintenance. A NULL id means every row of that kind. Pruned automatically.';
+
+create table cedar.policy_changes_horizon (
+    singleton boolean primary key default true check (singleton),
+    pruned_xid xid8 not null
+);
+insert into cedar.policy_changes_horizon (pruned_xid) values ('0');
+comment on table cedar.policy_changes_horizon is 'The largest xid pruned from cedar.policy_changes. A cache whose snapshot had not seen it is rebuilt.';
+
+-- Statement trigger on cedar.policies and cedar.links (TG_ARGV[0] is 'policy' or 'link'), with
+-- the transition tables new_rows and/or old_rows. Logs the ids the statement touched, or a NULL
+-- id for TRUNCATE and statements touching more than 1000 rows. Then prunes rows older than ten
+-- minutes from transactions that every snapshot now sees, and records the largest pruned xid.
+create function cedar.log_policy_changes() returns trigger
+language plpgsql set search_path = pg_catalog, pg_temp as $$
+declare
+    ids text[];
+begin
+    if tg_op = 'INSERT' then
+        select array_agg(distinct r.id) into ids from new_rows r;
+    elsif tg_op = 'UPDATE' then
+        select array_agg(r.id) into ids from (select id from old_rows union select id from new_rows) r;
+    elsif tg_op = 'DELETE' then
+        select array_agg(distinct r.id) into ids from old_rows r;
+    end if;
+    if tg_op = 'TRUNCATE' or cardinality(ids) > 1000 then
+        insert into cedar.policy_changes (kind, id) values (tg_argv[0], null);
+    elsif ids is not null then
+        insert into cedar.policy_changes (kind, id) select tg_argv[0], unnest(ids);
+    end if;
+    with pruned as (
+        delete from cedar.policy_changes
+         where logged_at < now() - interval '10 minutes'
+           and xid < pg_snapshot_xmin(pg_current_snapshot())
+        returning xid
+    )
+    update cedar.policy_changes_horizon h set pruned_xid = m.xid
+      from (select max(xid) as xid from pruned) m
+     where m.xid > h.pruned_xid;
+    return null;
+end $$;
+"#,
+    name = "cache"
 );

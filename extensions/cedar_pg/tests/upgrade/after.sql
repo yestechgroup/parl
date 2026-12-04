@@ -86,7 +86,35 @@ select pg_temp.check_unchanged('after reencode') \g /dev/null
 -- ------------------------------------------------------------------------------------------
 -- == Batch: cache ==
 -- ------------------------------------------------------------------------------------------
--- (reserved for the cache batch)
+-- The change log exists (the foundation section's rewrite above already wrote to it), and
+-- caches are brought up to date from it: a write is seen by the next decision without a full
+-- rebuild.
+do $$
+begin
+  assert (select count(*) from cedar.policy_changes_horizon) = 1;
+  assert not has_table_privilege('public', 'cedar.policy_changes', 'select');
+  assert not has_function_privilege('public', 'cedar.policy_cache_stats()', 'execute');
+  assert not has_function_privilege('public', 'cedar.log_policy_changes()', 'execute');
+  assert (cedar.policy_cache_stats() ->> 'loaded')::boolean, 'check_unchanged loaded no cache';
+  assert (cedar.policy_cache_stats() ->> 'incremental')::boolean, 'cache cannot be updated incrementally';
+end $$;
+select set_config('upgrade.cache_full_builds', cedar.policy_cache_stats() ->> 'full_builds', false) \g /dev/null
+select set_config('upgrade.log_rows', (select count(*) from cedar.policy_changes)::text, false) \g /dev/null
+-- A write and its revert, each in its own transaction, then every decision again.
+update cedar.policies set enabled = not enabled where id = (select min(id) from cedar.policies);
+do $$
+begin
+  assert (select count(*) from cedar.policy_changes) = current_setting('upgrade.log_rows')::bigint + 1,
+    'the change log is not written';
+end $$;
+update cedar.policies set enabled = not enabled where id = (select min(id) from cedar.policies);
+select pg_temp.check_unchanged('after a policy write and its revert') \g /dev/null
+do $$
+begin
+  assert (cedar.policy_cache_stats() ->> 'full_builds')::bigint = current_setting('upgrade.cache_full_builds')::bigint,
+    'a write forced a full cache rebuild';
+  assert (cedar.policy_cache_stats() ->> 'incremental_updates')::bigint > 0;
+end $$;
 
 -- ------------------------------------------------------------------------------------------
 -- == Batch: features ==

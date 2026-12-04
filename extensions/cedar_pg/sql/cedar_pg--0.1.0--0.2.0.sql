@@ -78,7 +78,86 @@ to public;
 -- (reserved for the graph-perf batch)
 
 -- == Batch: cache ==
--- (reserved for the cache batch)
+--
+-- Incremental policy cache maintenance: a change log written by statement triggers on
+-- cedar.policies and cedar.links (definitions copied from the `cache` and
+-- `storage_and_privileges` blocks in src/lib.rs). The log starts empty; caches loaded before
+-- the update have no snapshot and are rebuilt once, as before.
+
+create table cedar.policy_changes (
+    xid xid8 not null default pg_current_xact_id(),
+    kind text not null check (kind in ('policy', 'link')),
+    id text,
+    logged_at timestamptz not null default now()
+);
+create index policy_changes_xid on cedar.policy_changes (xid);
+create index policy_changes_logged_at on cedar.policy_changes (logged_at);
+comment on table cedar.policy_changes is 'Ids of policies and links changed by each transaction, for incremental policy cache maintenance. A NULL id means every row of that kind. Pruned automatically.';
+
+create table cedar.policy_changes_horizon (
+    singleton boolean primary key default true check (singleton),
+    pruned_xid xid8 not null
+);
+insert into cedar.policy_changes_horizon (pruned_xid) values ('0');
+comment on table cedar.policy_changes_horizon is 'The largest xid pruned from cedar.policy_changes. A cache whose snapshot had not seen it is rebuilt.';
+
+-- Statement trigger on cedar.policies and cedar.links (TG_ARGV[0] is 'policy' or 'link'), with
+-- the transition tables new_rows and/or old_rows. Logs the ids the statement touched, or a NULL
+-- id for TRUNCATE and statements touching more than 1000 rows. Then prunes rows older than ten
+-- minutes from transactions that every snapshot now sees, and records the largest pruned xid.
+create function cedar.log_policy_changes() returns trigger
+language plpgsql set search_path = pg_catalog, pg_temp as $$
+declare
+    ids text[];
+begin
+    if tg_op = 'INSERT' then
+        select array_agg(distinct r.id) into ids from new_rows r;
+    elsif tg_op = 'UPDATE' then
+        select array_agg(r.id) into ids from (select id from old_rows union select id from new_rows) r;
+    elsif tg_op = 'DELETE' then
+        select array_agg(distinct r.id) into ids from old_rows r;
+    end if;
+    if tg_op = 'TRUNCATE' or cardinality(ids) > 1000 then
+        insert into cedar.policy_changes (kind, id) values (tg_argv[0], null);
+    elsif ids is not null then
+        insert into cedar.policy_changes (kind, id) select tg_argv[0], unnest(ids);
+    end if;
+    with pruned as (
+        delete from cedar.policy_changes
+         where logged_at < now() - interval '10 minutes'
+           and xid < pg_snapshot_xmin(pg_current_snapshot())
+        returning xid
+    )
+    update cedar.policy_changes_horizon h set pruned_xid = m.xid
+      from (select max(xid) as xid from pruned) m
+     where m.xid > h.pruned_xid;
+    return null;
+end $$;
+
+create trigger policies_log_insert after insert on cedar.policies referencing new table as new_rows
+    for each statement execute function cedar.log_policy_changes('policy');
+create trigger policies_log_update after update on cedar.policies referencing old table as old_rows new table as new_rows
+    for each statement execute function cedar.log_policy_changes('policy');
+create trigger policies_log_delete after delete on cedar.policies referencing old table as old_rows
+    for each statement execute function cedar.log_policy_changes('policy');
+create trigger policies_log_truncate after truncate on cedar.policies
+    for each statement execute function cedar.log_policy_changes('policy');
+create trigger links_log_insert after insert on cedar.links referencing new table as new_rows
+    for each statement execute function cedar.log_policy_changes('link');
+create trigger links_log_update after update on cedar.links referencing old table as old_rows new table as new_rows
+    for each statement execute function cedar.log_policy_changes('link');
+create trigger links_log_delete after delete on cedar.links referencing old table as old_rows
+    for each statement execute function cedar.log_policy_changes('link');
+create trigger links_log_truncate after truncate on cedar.links
+    for each statement execute function cedar.log_policy_changes('link');
+
+CREATE FUNCTION cedar.policy_cache_stats() RETURNS jsonb
+STRICT
+LANGUAGE c
+AS 'MODULE_PATHNAME', 'policy_cache_stats_wrapper';
+
+revoke all on table cedar.policy_changes, cedar.policy_changes_horizon from public;
+revoke execute on function cedar.log_policy_changes(), cedar.policy_cache_stats() from public;
 
 -- == Batch: features ==
 -- (reserved for the features batch)

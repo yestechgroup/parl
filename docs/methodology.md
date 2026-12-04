@@ -46,6 +46,7 @@ See [security-model.md](security-model.md). Failing any gate check removes an ad
 | `rls` | One transaction: `set local role authenticated`, set the subject, `select count(*) from lab_app.documents` | 1 and 16 connections; `statement_timeout = 5s`; a worker stops after 3 consecutive errors, so a pathological policy cannot stall the run. |
 | `depth` | `check` on one resource at the bottom of a chain of depth 1–50, granted at the top | Shows how each model handles hierarchy depth; errors are recorded, not hidden. |
 | `mutations` | Grant then revoke a role (tenant-RBAC); move a subtree to a new parent (hierarchy) | After reparenting, a correctness check confirms the moved subtree's permissions changed. |
+| `after_write` | One connection commits a grant (then a revoke); another, already-warm connection immediately checks the granted user on the target, then repeats the same check (`steady`) | Shows costs that a write defers to the next reader, such as a policy cache rebuilt on the first decision after a change. p50/p95 of 200 grants and 200 revokes. |
 
 **Datasets** (`lab_core::generate`, seeded, deterministic):
 
