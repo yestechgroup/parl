@@ -1,0 +1,76 @@
+# Publish the results website (site/) to GitHub Pages.
+#
+# The benchmark numbers are the committed ones in results/raw/ and experiments/*/results/raw/:
+# they were measured on controlled hardware, so CI only regenerates the reports from them
+# (`lab report` needs no database), assembles the site and deploys it.
+#
+# One-time setup: Settings → Pages → Build and deployment → Source: "GitHub Actions".
+name: Results site
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "results/**"
+      - "experiments/**/results/**"
+      - "docs/**"
+      - "site/**"
+      - "crates/report-generator/**"
+      - "crates/lab-core/**"
+      - "scripts/build-site.sh"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the pinned Rust toolchain (rust-toolchain.toml)
+        run: rustup show active-toolchain || rustup toolchain install
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build the lab CLI
+        run: cargo build --release --locked -p benchmark-runner
+
+      - name: Regenerate reports from the committed raw results
+        run: |
+          ./target/release/lab report
+          ./target/release/lab report --root experiments/cedar-pg
+
+      - name: Check committed reports are up to date
+        run: |
+          if ! git diff --quiet -- results experiments; then
+            echo "::warning title=Reports out of date::Committed reports differ from 'lab report' output. The site uses the regenerated data; run 'lab report' and commit to sync."
+            git diff --stat -- results experiments
+          fi
+
+      - name: Assemble the site
+        run: scripts/build-site.sh _site
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
