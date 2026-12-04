@@ -180,6 +180,7 @@ fn has_closure() -> bool {
 }
 
 /// An entity as loaded for evaluation.
+#[derive(Clone)]
 pub struct Node {
     /// Stored attributes; `None` when the entity is not stored.
     pub attrs: Option<Value>,

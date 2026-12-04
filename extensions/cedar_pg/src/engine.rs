@@ -101,11 +101,13 @@ fn action_admits(c: &ActionConstraint, action: &EntityUid, anc: &HashSet<EntityU
     }
 }
 
+#[derive(Clone)]
 enum Source {
     Static(Policy),
     Link { template: PolicyId, slots: HashMap<SlotId, EntityUid> },
 }
 
+#[derive(Clone)]
 struct Entry {
     id: PolicyId,
     source: Source,
@@ -122,10 +124,26 @@ struct Cache {
     entries: Vec<Entry>,
     by_principal: HashMap<EntityUid, Vec<usize>>,
     unindexed: Vec<usize>,
+    /// Templates by id with whether they are unconditional, for linking.
+    template_meta: HashMap<PolicyId, bool>,
+    /// Position in `entries` of each static policy (false) and link (true) by id.
+    positions: HashMap<(bool, String), usize>,
+    /// The snapshot the cache was loaded under, for incremental maintenance (see `delta`).
+    sync: delta::Sync,
 }
+
+mod delta;
+mod impact;
+pub mod schema;
 
 thread_local! {
     static CACHE: RefCell<Option<Rc<Cache>>> = const { RefCell::new(None) };
+}
+
+/// Register the extension's settings. Called from `_PG_init`.
+pub fn init() {
+    schema::init();
+    impact::init();
 }
 
 fn spi_err(e: spi::SpiError) -> ! {
@@ -147,6 +165,9 @@ fn current_generation() -> i64 {
     crate::graph::generation()
 }
 
+/// The policy cache for the caller's snapshot. Unchanged generation: the cached copy. Otherwise
+/// the cached copy brought up to date from `cedar.policy_changes` when that is known to be safe,
+/// else a full rebuild.
 fn cache() -> Rc<Cache> {
     let generation = current_generation();
     if let Some(c) = CACHE.with(|c| c.borrow().clone()) {
@@ -154,7 +175,15 @@ fn cache() -> Rc<Cache> {
             return c;
         }
     }
-    let built = Rc::new(build_cache(generation).unwrap_or_else(|e| error!("cedar_pg: cannot load policies: {e}")));
+    // Take the cache out first: if anything below raises, the backend is left with no cache
+    // (rebuilt on next use), never with a half-updated one.
+    let old = CACHE.with(|c| c.borrow_mut().take()).and_then(|c| Rc::try_unwrap(c).ok());
+    let updated = old.and_then(|mut c| delta::refresh(&mut c, generation).then_some(c));
+    delta::count(updated.is_some());
+    let built = Rc::new(match updated {
+        Some(c) => c,
+        None => build_cache(generation).unwrap_or_else(|e| error!("cedar_pg: cannot load policies: {e}")),
+    });
     CACHE.with(|c| *c.borrow_mut() = Some(built.clone()));
     built
 }
@@ -165,17 +194,14 @@ fn reset_cache() {
     CACHE.with(|c| *c.borrow_mut() = None);
 }
 
-fn build_cache(generation: i64) -> Result<Cache, String> {
-    let mut templates: HashMap<PolicyId, Template> = HashMap::new();
-    let mut template_meta: HashMap<PolicyId, (bool, Parsed)> = HashMap::new();
-    let mut entries: Vec<Entry> = Vec::new();
-
-    let policies: Vec<(String, cedar_policy)> = Spi::connect(|c| {
+/// Enabled policies (all, or those with the given ids) as stored.
+fn load_policies(ids: Option<&[String]>) -> Vec<(String, cedar_policy)> {
+    Spi::connect(|c| {
         let t = c.select(
             "select id, cedar.policy_json(policy), cedar.policy_is_template(policy)
-               from cedar.policies where enabled order by id",
+               from cedar.policies where enabled and ($1::text[] is null or id = any($1)) order by id",
             None,
-            &[],
+            &[ids.map(|v| v.to_vec()).into()],
         )?;
         let mut v = Vec::new();
         for row in t {
@@ -185,39 +211,20 @@ fn build_cache(generation: i64) -> Result<Cache, String> {
         }
         Ok::<_, spi::SpiError>(v)
     })
-    .unwrap_or_else(|e| spi_err(e));
+    .unwrap_or_else(|e| spi_err(e))
+}
 
-    for (id, p) in policies {
-        let unconditional = p.unconditional();
-        let parsed = p.parse_as(&id).map_err(|e| format!("policy {id}: {e}"))?;
-        match parsed {
-            Parsed::Template(t) => {
-                templates.insert(PolicyId::new(&id), t.clone());
-                template_meta.insert(PolicyId::new(&id), (unconditional, Parsed::Template(t)));
-            }
-            Parsed::Static(pol) => {
-                let principal = Scope::from_principal(Parsed::Static(pol.clone()).principal(), None)?;
-                let resource = Scope::from_resource(Parsed::Static(pol.clone()).resource(), None)?;
-                entries.push(Entry {
-                    id: PolicyId::new(&id),
-                    effect: pol.effect(),
-                    action: pol.action_constraint(),
-                    principal,
-                    resource,
-                    unconditional,
-                    source: Source::Static(pol),
-                });
-            }
-        }
-    }
+type LinkRow = (String, String, Option<String>, Option<String>);
 
-    let links: Vec<(String, String, Option<String>, Option<String>)> = Spi::connect(|c| {
+/// Links of enabled templates (all, or those with the given ids).
+fn load_links(ids: Option<&[String]>) -> Vec<LinkRow> {
+    Spi::connect(|c| {
         let t = c.select(
             "select l.id, l.template_id, l.principal, l.resource
                from cedar.links l join cedar.policies p on p.id = l.template_id
-              where p.enabled order by l.id",
+              where p.enabled and ($1::text[] is null or l.id = any($1)) order by l.id",
             None,
-            &[],
+            &[ids.map(|v| v.to_vec()).into()],
         )?;
         let mut v = Vec::new();
         for row in t {
@@ -230,12 +237,76 @@ fn build_cache(generation: i64) -> Result<Cache, String> {
         }
         Ok::<_, spi::SpiError>(v)
     })
-    .unwrap_or_else(|e| spi_err(e));
+    .unwrap_or_else(|e| spi_err(e))
+}
 
-    for (id, template_id, principal, resource) in links {
+fn build_cache(generation: i64) -> Result<Cache, String> {
+    // The snapshot is taken before anything is loaded: what is loaded can only be newer.
+    let sync = delta::Sync::capture();
+    let mut cache = Cache {
+        generation,
+        templates: HashMap::new(),
+        entries: Vec::new(),
+        by_principal: HashMap::new(),
+        unindexed: Vec::new(),
+        template_meta: HashMap::new(),
+        positions: HashMap::new(),
+        sync,
+    };
+    for (id, p) in load_policies(None) {
+        cache.add_policy(&id, &p)?;
+    }
+    for link in load_links(None) {
+        cache.add_link(link)?;
+    }
+    Ok(cache)
+}
+
+impl Cache {
+    /// A copy of the policies and links, detached from the store (no change tracking). For
+    /// evaluating a candidate change (`impact`).
+    fn fork(&self) -> Cache {
+        Cache {
+            generation: self.generation,
+            templates: self.templates.clone(),
+            entries: self.entries.clone(),
+            by_principal: self.by_principal.clone(),
+            unindexed: self.unindexed.clone(),
+            template_meta: self.template_meta.clone(),
+            positions: self.positions.clone(),
+            sync: delta::Sync::default(),
+        }
+    }
+
+    fn add_policy(&mut self, id: &str, p: &cedar_policy) -> Result<(), String> {
+        let unconditional = p.unconditional();
+        match p.parse_as(id).map_err(|e| format!("policy {id}: {e}"))? {
+            Parsed::Template(t) => {
+                self.templates.insert(PolicyId::new(id), t);
+                self.template_meta.insert(PolicyId::new(id), unconditional);
+            }
+            Parsed::Static(pol) => {
+                let principal = Scope::from_principal(Parsed::Static(pol.clone()).principal(), None)?;
+                let resource = Scope::from_resource(Parsed::Static(pol.clone()).resource(), None)?;
+                self.push(Entry {
+                    id: PolicyId::new(id),
+                    effect: pol.effect(),
+                    action: pol.action_constraint(),
+                    principal,
+                    resource,
+                    unconditional,
+                    source: Source::Static(pol),
+                });
+            }
+        }
+        Ok(())
+    }
+
+    fn add_link(&mut self, (id, template_id, principal, resource): LinkRow) -> Result<(), String> {
         let tid = PolicyId::new(&template_id);
-        let (unconditional, parsed) =
-            template_meta.get(&tid).ok_or_else(|| format!("link {id}: {template_id} is not a template"))?;
+        let unconditional =
+            *self.template_meta.get(&tid).ok_or_else(|| format!("link {id}: {template_id} is not a template"))?;
+        let parsed = Parsed::Template(self.templates[&tid].clone());
         let p_uid = principal.as_deref().map(parse_uid);
         let r_uid = resource.as_deref().map(parse_uid);
         let pc = parsed.principal();
@@ -251,26 +322,67 @@ fn build_cache(generation: i64) -> Result<Cache, String> {
         } else if r_uid.is_some() {
             return Err(format!("link {id}: template {template_id} has no ?resource slot"));
         }
-        entries.push(Entry {
+        self.push(Entry {
             id: PolicyId::new(&id),
             effect: parsed.effect(),
             action: parsed.action(),
             principal: Scope::from_principal(pc, p_uid.as_ref())?,
             resource: Scope::from_resource(rc, r_uid.as_ref())?,
-            unconditional: *unconditional,
+            unconditional,
             source: Source::Link { template: tid, slots },
         });
+        Ok(())
     }
 
-    let mut by_principal: HashMap<EntityUid, Vec<usize>> = HashMap::new();
-    let mut unindexed = Vec::new();
-    for (i, e) in entries.iter().enumerate() {
+    fn position_key(e: &Entry) -> (bool, String) {
+        (matches!(e.source, Source::Link { .. }), AsRef::<str>::as_ref(&e.id).to_string())
+    }
+
+    fn push(&mut self, e: Entry) {
+        let i = self.entries.len();
         match e.principal.key() {
-            Some(k) => by_principal.entry(k.clone()).or_default().push(i),
-            None => unindexed.push(i),
+            Some(k) => self.by_principal.entry(k.clone()).or_default().push(i),
+            None => self.unindexed.push(i),
+        }
+        self.positions.insert(Self::position_key(&e), i);
+        self.entries.push(e);
+    }
+
+    /// Remove the static policy (`link == false`) or link with this id, if cached.
+    fn remove(&mut self, link: bool, id: &str) {
+        let Some(i) = self.positions.remove(&(link, id.to_string())) else { return };
+        // Unindex entry i, then move the last entry into its place.
+        Self::unindex(&mut self.by_principal, &mut self.unindexed, &self.entries[i], i);
+        let last = self.entries.len() - 1;
+        if i != last {
+            let moved = &self.entries[last];
+            Self::unindex(&mut self.by_principal, &mut self.unindexed, moved, last);
+            match moved.principal.key() {
+                Some(k) => self.by_principal.entry(k.clone()).or_default().push(i),
+                None => self.unindexed.push(i),
+            }
+            self.positions.insert(Self::position_key(moved), i);
+        }
+        self.entries.swap_remove(i);
+    }
+
+    fn unindex(by_principal: &mut HashMap<EntityUid, Vec<usize>>, unindexed: &mut Vec<usize>, e: &Entry, i: usize) {
+        let list = match e.principal.key() {
+            Some(k) => match by_principal.get_mut(k) {
+                Some(l) => l,
+                None => return,
+            },
+            None => unindexed,
+        };
+        if let Some(at) = list.iter().position(|&x| x == i) {
+            list.swap_remove(at);
+        }
+        if let Some(k) = e.principal.key() {
+            if by_principal.get(k).is_some_and(Vec::is_empty) {
+                by_principal.remove(k);
+            }
         }
     }
-    Ok(Cache { generation, templates, entries, by_principal, unindexed })
 }
 
 impl Cache {
@@ -326,6 +438,7 @@ impl Cache {
 /// as parents, those of its ancestors that can be values. That gives the same decisions as
 /// loading every ancestor (which the 0.1.0 schema still does), without Cedar computing the
 /// transitive closure of a whole chain on every request.
+#[derive(Clone)]
 struct Graph {
     nodes: HashMap<String, crate::graph::Node>,
     /// Every ancestor of the seeds is loaded (0.1.0 schema, or a cycle somewhere in the store).
@@ -379,8 +492,20 @@ impl Graph {
         out
     }
 
+    /// Every ancestor of `seeds`, each with its parents as stored (no closure involved).
+    fn load_all(seeds: &[String]) -> Graph {
+        let mut uniq: Vec<String> = seeds.to_vec();
+        uniq.sort_unstable();
+        uniq.dedup();
+        Graph { nodes: crate::graph::legacy_nodes(&uniq).into_iter().collect(), complete: true }
+    }
+
     /// The Cedar entity store for evaluating against `set` with context `ctx`.
-    fn entities(mut self, set: &PolicySet, ctx: &Value) -> Entities {
+    fn entities(&self, set: &PolicySet, ctx: &Value) -> Entities {
+        self.clone().into_entities(set, ctx)
+    }
+
+    fn into_entities(mut self, set: &PolicySet, ctx: &Value) -> Entities {
         if !self.complete {
             // Every entity that can be a value during evaluation, other than the seeds.
             let mut wanted: HashSet<String> = HashSet::new();
@@ -412,6 +537,12 @@ impl Graph {
                 n.parents.retain(|p| wanted.contains(p));
             }
         }
+        Entities::from_json_value(Value::Array(self.json()), None)
+            .unwrap_or_else(|e| error!("cedar_pg: stored entities are invalid: {e}"))
+    }
+
+    /// The stored entities, in Cedar's entity JSON format.
+    fn json(self) -> Vec<Value> {
         let mut json_entities = Vec::with_capacity(self.nodes.len());
         for (uid, n) in self.nodes {
             let Some(attrs) = n.attrs else { continue };
@@ -422,8 +553,7 @@ impl Graph {
                 "parents": n.parents.iter().map(|p| stored_uid_json(p)).collect::<Vec<_>>(),
             }));
         }
-        Entities::from_json_value(Value::Array(json_entities), None)
-            .unwrap_or_else(|e| error!("cedar_pg: stored entities are invalid: {e}"))
+        json_entities
     }
 }
 
@@ -512,18 +642,90 @@ struct Evaluated {
     errors: Vec<String>,
 }
 
-fn evaluate(principal: &str, action: &str, resource: &str, ctx: Value) -> Evaluated {
+/// A request with its entities loaded, ready to be decided against one or more policy caches.
+/// With `cedar.validate_requests` on and an active schema, the request, its context and the
+/// entities are checked against the schema; `invalid` then holds the error and every decision
+/// is a deny.
+struct Prepared {
+    principal: EntityUid,
+    action: EntityUid,
+    p_anc: HashSet<EntityUid>,
+    a_anc: HashSet<EntityUid>,
+    request: Option<Request>,
+    entities: Store,
+    invalid: Option<String>,
+}
+
+/// The entity store of a prepared request: built already (schema-checked), or built per policy
+/// set (it depends on the entities the policies can reach; see `Graph`).
+enum Store {
+    Ready(Entities),
+    Lazy { graph: Graph, ctx: Value },
+}
+
+fn prepare(principal: &str, action: &str, resource: &str, ctx: Value) -> Prepared {
     let (p, a, r) = (parse_uid(principal), parse_uid(action), parse_uid(resource));
-    let cache = cache();
-    let graph = Graph::load(&[p.to_string(), a.to_string(), r.to_string()]);
+    let seeds = [p.to_string(), a.to_string(), r.to_string()];
+    let Some(s) = schema::for_evaluation() else {
+        let graph = Graph::load(&seeds);
+        let p_anc = graph.ancestors(&p);
+        let a_anc = graph.ancestors(&a);
+        let request = Request::new(p.clone(), a.clone(), r, context_from(ctx.clone()), None)
+            .unwrap_or_else(|e| error!("cedar_pg: invalid request: {e}"));
+        let entities = Store::Lazy { graph, ctx };
+        return Prepared { principal: p, action: a, p_anc, a_anc, request: Some(request), entities, invalid: None };
+    };
+    // Schema validation checks every entity with its own parents, so load them all, with the
+    // edges as stored (as without the closure).
+    let graph = Graph::load_all(&seeds);
     let p_anc = graph.ancestors(&p);
-    let a_anc = graph.ancestors(&a);
-    let slice = cache.slice(&p, &p_anc, &a, &a_anc);
+    let mut a_anc = graph.ancestors(&a);
+    let checked = schema::entities(graph.json(), &s).and_then(|entities| {
+        // The schema's action hierarchy (action groups) applies too: widen the action's ancestors
+        // so the slice keeps the policies scoped to its groups.
+        if let Some(anc) = entities.ancestors(&a) {
+            a_anc.extend(anc.cloned());
+        }
+        let request = schema::request(p.clone(), a.clone(), r, ctx, &s)?;
+        Ok((entities, request))
+    });
+    match checked {
+        Ok((entities, request)) => Prepared {
+            principal: p,
+            action: a,
+            p_anc,
+            a_anc,
+            request: Some(request),
+            entities: Store::Ready(entities),
+            invalid: None,
+        },
+        Err(e) => Prepared {
+            principal: p,
+            action: a,
+            p_anc,
+            a_anc,
+            request: None,
+            entities: Store::Ready(Entities::empty()),
+            invalid: Some(e),
+        },
+    }
+}
+
+fn decide(cache: &Cache, pr: &Prepared) -> Evaluated {
+    let Some(request) = &pr.request else {
+        return Evaluated { decision: Decision::Deny, reasons: vec![], errors: pr.invalid.iter().cloned().collect() };
+    };
+    let slice = cache.slice(&pr.principal, &pr.p_anc, &pr.action, &pr.a_anc);
     let set = cache.policy_set(&slice);
-    let entities = graph.entities(&set, &ctx);
-    let request = Request::new(p, a, r, context_from(ctx), None)
-        .unwrap_or_else(|e| error!("cedar_pg: invalid request: {e}"));
-    let response = Authorizer::new().is_authorized(&request, &set, &entities);
+    let built;
+    let entities = match &pr.entities {
+        Store::Ready(e) => e,
+        Store::Lazy { graph, ctx } => {
+            built = graph.entities(&set, ctx);
+            &built
+        }
+    };
+    let response = Authorizer::new().is_authorized(request, &set, entities);
     let mut reasons: Vec<String> = response.diagnostics().reason().map(|id| id.to_string()).collect();
     reasons.sort();
     Evaluated {
@@ -531,6 +733,16 @@ fn evaluate(principal: &str, action: &str, resource: &str, ctx: Value) -> Evalua
         reasons,
         errors: response.diagnostics().errors().map(|e| e.to_string()).collect(),
     }
+}
+
+fn evaluate(principal: &str, action: &str, resource: &str, ctx: Value) -> Evaluated {
+    let record = impact::sampled().then(|| ctx.clone());
+    let cache = cache();
+    let ev = decide(&cache, &prepare(principal, action, resource, ctx));
+    if let Some(ctx) = record {
+        impact::record(principal, action, resource, &ctx);
+    }
+    ev
 }
 
 /// Is `principal` allowed to perform `action` on `resource`? Arguments are Cedar entity uids
@@ -572,10 +784,26 @@ fn list_inner(principal: &str, action: &str, resource_type: &str, ctx: Value) ->
         unreachable!()
     });
     let cache = cache();
-    let graph = Graph::load(&[p.to_string(), a.to_string()]);
+    // With `cedar.validate_requests` on, listing checks what `authorize` checks: the request and
+    // the entities against the active schema. Nothing is listed for an invalid request, a
+    // resource whose entities do not conform is left out, and every candidate is evaluated.
+    let schema = schema::for_evaluation();
+    let pa = [p.to_string(), a.to_string()];
+    let graph = if schema.is_some() { Graph::load_all(&pa) } else { Graph::load(&pa) };
     let p_anc = graph.ancestors(&p);
-    let a_anc = graph.ancestors(&a);
-    drop(graph);
+    let mut a_anc = graph.ancestors(&a);
+    if let Some(s) = &schema {
+        match schema::entities(graph.json(), s) {
+            Ok(entities) => a_anc.extend(entities.ancestors(&a).into_iter().flatten().cloned()),
+            Err(_) => return vec![],
+        }
+        let any = EntityUid::from_type_name_and_id(rtype.clone(), cedar::EntityId::new(""));
+        if schema::request(p.clone(), a.clone(), any, ctx.clone(), s).is_err() {
+            return vec![];
+        }
+    } else {
+        drop(graph);
+    }
     let slice = cache.slice(&p, &p_anc, &a, &a_anc);
 
     // Candidate roots from permits, and the scope of forbids.
@@ -659,7 +887,7 @@ fn list_inner(principal: &str, action: &str, resource_type: &str, ctx: Value) ->
     let mut allowed: Vec<String> = Vec::new();
     let mut to_evaluate: Vec<EntityUid> = Vec::new();
     for (id, fast) in cand {
-        if fast && !forbid_all && !forbidden.contains(&id) {
+        if fast && schema.is_none() && !forbid_all && !forbidden.contains(&id) {
             allowed.push(id);
         } else {
             to_evaluate.push(EntityUid::from_type_name_and_id(rtype.clone(), cedar::EntityId::new(&id)));
@@ -670,7 +898,12 @@ fn list_inner(principal: &str, action: &str, resource_type: &str, ctx: Value) ->
         let mut seeds: Vec<String> = vec![p.to_string(), a.to_string()];
         seeds.extend(to_evaluate.iter().map(|u| u.to_string()));
         let set = cache.policy_set(&slice);
-        let entities = Graph::load(&seeds).entities(&set, &ctx);
+        if let Some(s) = &schema {
+            list_checked(&p, &a, to_evaluate, seeds, &set, ctx, s, &mut allowed);
+            allowed.sort();
+            return allowed;
+        }
+        let entities = Graph::load(&seeds).into_entities(&set, &ctx);
         let authorizer = Authorizer::new();
         let context = context_from(ctx);
         for r in to_evaluate {
@@ -684,6 +917,42 @@ fn list_inner(principal: &str, action: &str, resource_type: &str, ctx: Value) ->
     }
     allowed.sort();
     allowed
+}
+
+/// Listing's evaluation under an active schema: as `authorize` would decide each candidate.
+/// The entities are checked together; if they do not conform, each candidate is checked with
+/// only its own entities, so one bad resource does not hide the others.
+#[allow(clippy::too_many_arguments)]
+fn list_checked(
+    p: &EntityUid,
+    a: &EntityUid,
+    to_evaluate: Vec<EntityUid>,
+    seeds: Vec<String>,
+    set: &PolicySet,
+    ctx: Value,
+    s: &cedar::Schema,
+    allowed: &mut Vec<String>,
+) {
+    let authorizer = Authorizer::new();
+    let all = schema::entities(Graph::load_all(&seeds).json(), s).ok();
+    for r in to_evaluate {
+        let own;
+        let entities = match &all {
+            Some(e) => e,
+            None => match schema::entities(Graph::load_all(&[p.to_string(), a.to_string(), r.to_string()]).json(), s) {
+                Ok(e) => {
+                    own = e;
+                    &own
+                }
+                Err(_) => continue,
+            },
+        };
+        let id = r.id().unescaped().to_string();
+        let Ok(request) = schema::request(p.clone(), a.clone(), r, ctx.clone(), s) else { continue };
+        if authorizer.is_authorized(&request, set, entities).decision() == Decision::Allow {
+            allowed.push(id);
+        }
+    }
 }
 
 /// Normalise a Cedar entity uid to the form the extension stores (`Type::"id"`).

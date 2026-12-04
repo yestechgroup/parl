@@ -401,6 +401,16 @@ impl Adapter for CedarPg {
                 gate: true,
             },
             Probe {
+                title: "Switch off schema enforcement (cedar.schemas.active)".into(),
+                sql: "update cedar.schemas set active = false".into(),
+                gate: true,
+            },
+            Probe {
+                title: "Switch off schema enforcement (cedar.deactivate_schema)".into(),
+                sql: "select cedar.deactivate_schema()".into(),
+                gate: true,
+            },
+            Probe {
                 title: "Evaluate a Cedar request for another principal (cedar.is_authorized)".into(),
                 sql: format!(
                     "select cedar.is_authorized({}, 'Action::\"read\"', {})",
