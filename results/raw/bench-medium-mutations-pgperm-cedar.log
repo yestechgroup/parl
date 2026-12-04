@@ -2,3 +2,9 @@
    pgperm-cedar   loaded in 19.4s, database 69.9 MB
    pgperm-cedar   mutation.grant         p50    1011µs  p99     1878µs  errors 0
    pgperm-cedar   mutation.revoke        p50     691µs  p99     1787µs  errors 0
+== dataset hierarchy-100t-10000u-100000r: 10000 users, 400 teams, 100000 resources, 20398 grants, 300 denies
+   pgperm-cedar   loaded in 35.9s, database 97.1 MB
+   pgperm-cedar   mutation.grant         p50    1302µs  p99     2555µs  errors 0
+   pgperm-cedar   mutation.revoke        p50     831µs  p99     1742µs  errors 0
+   pgperm-cedar   mutation.reparent      p50    2137µs  p99     5971µs  errors 0
+wrote ./results/raw/bench-medium-mutations-pgperm-cedar.json

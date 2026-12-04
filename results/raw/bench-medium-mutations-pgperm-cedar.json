@@ -1,0 +1,190 @@
+{
+  "metadata": {
+    "started_at": "2026-12-04T01:48:33.716032617+00:00",
+    "lab_git_commit": "11ab8f298b52",
+    "postgres_version": "PostgreSQL 17.12 (Debian 17.12-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit",
+    "settings": {
+      "effective_cache_size": "2GB",
+      "fsync": "off",
+      "full_page_writes": "off",
+      "jit": "off",
+      "max_connections": "200",
+      "random_page_cost": "1.1",
+      "server_version": "17.12 (Debian 17.12-1.pgdg12+1)",
+      "shared_buffers": "1GB",
+      "shared_preload_libraries": "pg_stat_statements",
+      "synchronous_commit": "off",
+      "track_io_timing": "on",
+      "work_mem": "16MB"
+    },
+    "upstream": {
+      "basejump-accounts": "usebasejump/basejump@7a1f95ccef74 (supabase/migrations/20240414161947_basejump-accounts.sql)",
+      "basejump-billing": "usebasejump/basejump@7a1f95ccef74 (supabase/migrations/20240414162131_basejump-billing.sql)",
+      "basejump-invitations": "usebasejump/basejump@7a1f95ccef74 (supabase/migrations/20240414162100_basejump-invitations.sql)",
+      "basejump-setup": "usebasejump/basejump@7a1f95ccef74 (supabase/migrations/20240414161707_basejump-setup.sql)",
+      "pg_permissions": "kiwicopple/pg-extensions@7d7a14db1992 (pg_permissions/pg_permissions--0.1.0.sql)",
+      "pgho_permissions": "asghonim/pgho_permissions@077ab341aade (pgho_permissions--0.0.18.sql)"
+    },
+    "host_cpus": 4,
+    "notes": [
+      "duration 8s, warm-up 2s, concurrency [1, 4, 16], sample 20000 requests; client and server share the host"
+    ]
+  },
+  "results": [
+    {
+      "experiment": "load",
+      "adapter": "pgperm-cedar",
+      "dataset": "tenant-rbac-100t-10000u-100000r",
+      "param_name": "resources",
+      "param": 100000.0,
+      "duration_s": 19.360510265,
+      "ops": 1,
+      "errors": 0,
+      "wrong": 0,
+      "throughput": 0.0,
+      "latency": {
+        "p50_us": 0.0,
+        "p90_us": 0.0,
+        "p95_us": 0.0,
+        "p99_us": 0.0,
+        "max_us": 0.0,
+        "mean_us": 0.0
+      },
+      "extra": {
+        "db_mb": 69.911055,
+        "load_s": 19.360510265
+      }
+    },
+    {
+      "experiment": "mutation.grant",
+      "adapter": "pgperm-cedar",
+      "dataset": "tenant-rbac-100t-10000u-100000r",
+      "param_name": "ops",
+      "param": 200.0,
+      "duration_s": 0.0,
+      "ops": 200,
+      "errors": 0,
+      "wrong": 0,
+      "throughput": 0.0,
+      "latency": {
+        "p50_us": 1011.0,
+        "p90_us": 1322.0,
+        "p95_us": 1451.0,
+        "p99_us": 1878.0,
+        "max_us": 2955.0,
+        "mean_us": 1082.1700000000003
+      },
+      "extra": {}
+    },
+    {
+      "experiment": "mutation.revoke",
+      "adapter": "pgperm-cedar",
+      "dataset": "tenant-rbac-100t-10000u-100000r",
+      "param_name": "ops",
+      "param": 200.0,
+      "duration_s": 0.0,
+      "ops": 200,
+      "errors": 0,
+      "wrong": 0,
+      "throughput": 0.0,
+      "latency": {
+        "p50_us": 691.0,
+        "p90_us": 859.0,
+        "p95_us": 936.0,
+        "p99_us": 1787.0,
+        "max_us": 2773.0,
+        "mean_us": 730.9199999999997
+      },
+      "extra": {}
+    },
+    {
+      "experiment": "load",
+      "adapter": "pgperm-cedar",
+      "dataset": "hierarchy-100t-10000u-100000r",
+      "param_name": "resources",
+      "param": 100000.0,
+      "duration_s": 35.856321717,
+      "ops": 1,
+      "errors": 0,
+      "wrong": 0,
+      "throughput": 0.0,
+      "latency": {
+        "p50_us": 0.0,
+        "p90_us": 0.0,
+        "p95_us": 0.0,
+        "p99_us": 0.0,
+        "max_us": 0.0,
+        "mean_us": 0.0
+      },
+      "extra": {
+        "db_mb": 97.051151,
+        "load_s": 35.856321717
+      }
+    },
+    {
+      "experiment": "mutation.grant",
+      "adapter": "pgperm-cedar",
+      "dataset": "hierarchy-100t-10000u-100000r",
+      "param_name": "ops",
+      "param": 200.0,
+      "duration_s": 0.0,
+      "ops": 200,
+      "errors": 0,
+      "wrong": 0,
+      "throughput": 0.0,
+      "latency": {
+        "p50_us": 1302.0,
+        "p90_us": 1493.0,
+        "p95_us": 1553.0,
+        "p99_us": 2555.0,
+        "max_us": 3173.0,
+        "mean_us": 1349.1599999999999
+      },
+      "extra": {}
+    },
+    {
+      "experiment": "mutation.revoke",
+      "adapter": "pgperm-cedar",
+      "dataset": "hierarchy-100t-10000u-100000r",
+      "param_name": "ops",
+      "param": 200.0,
+      "duration_s": 0.0,
+      "ops": 200,
+      "errors": 0,
+      "wrong": 0,
+      "throughput": 0.0,
+      "latency": {
+        "p50_us": 831.0,
+        "p90_us": 1070.0,
+        "p95_us": 1134.0,
+        "p99_us": 1742.0,
+        "max_us": 4243.0,
+        "mean_us": 882.7700000000002
+      },
+      "extra": {}
+    },
+    {
+      "experiment": "mutation.reparent",
+      "adapter": "pgperm-cedar",
+      "dataset": "hierarchy-100t-10000u-100000r",
+      "param_name": "subtree_size",
+      "param": 109.8,
+      "duration_s": 0.0,
+      "ops": 40,
+      "errors": 0,
+      "wrong": 0,
+      "throughput": 0.0,
+      "latency": {
+        "p50_us": 2137.0,
+        "p90_us": 2809.0,
+        "p95_us": 4203.0,
+        "p99_us": 5971.0,
+        "max_us": 5971.0,
+        "mean_us": 2258.275
+      },
+      "extra": {
+        "avg_subtree_resources": 109.8
+      }
+    }
+  ]
+}
